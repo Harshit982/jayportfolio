@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Lenis smooth scrolling */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+body { @apply bg-offwhite text-ink antialiased; }
+::selection { @apply bg-teal text-white; }
+
+@layer components {
+  .btn-dark { @apply inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-deep; }
+  .btn-light { @apply inline-flex items-center gap-2 rounded-full border border-teal-mist bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:border-teal hover:text-teal; }
+  .eyebrow { @apply text-sm font-semibold uppercase tracking-[0.18em] text-teal; }
+  .section { @apply mx-auto w-full max-w-6xl px-6 py-24; }
+}
