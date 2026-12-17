@@ -142,15 +142,15 @@
 
     // 3. The "!" leans left -> left letters pop out of its tip; it swings right -> right letters
     //    pop out of its tip; then it straightens up. Letters scramble as they pop into place.
-    const STAGGER = 30, FLY = 300;               // gap between letters, time per letter (ms) - smaller = faster
+    const STAGGER = 30, FLY = 260;               // gap between letters, time per letter (ms) - smaller = faster
     const nLeft = pivot;                         // slots to the left of the "!"
     const nRight = els.length - pivot - 1;       // slots to the right
     const LEAN_L = -90, LEAN_R = 90;             // lean angles of the "!" (degrees): flat left, flat right = 180° swing
-    const LEAN_START = 1250, LEAN_IN = 260;
+    const LEAN_START = 1250, LEAN_IN = 380;      // the "!" takes 0.38s to fall flat to the left
     const T_LEFT = LEAN_START + LEAN_IN;                                   // fully leaning left
-    const SWING_START = T_LEFT + Math.max(0, nLeft - 1) * STAGGER + 90;   // after the last left letter pops
-    const T_RIGHT = SWING_START + 340;                                     // swung over to the right
-    const SETTLE_START = T_RIGHT + Math.max(0, nRight - 1) * STAGGER + 90;
+    const SWING_START = T_LEFT + Math.max(0, nLeft - 1) * STAGGER + 230;   // stays flat on the left while its letters pop out
+    const T_RIGHT = SWING_START + 380;                                     // swung over to the right
+    const SETTLE_START = T_RIGHT + Math.max(0, nRight - 1) * STAGGER + 230;   // stays flat on the right while its letters pop out
     const SETTLE_END = SETTLE_START + 420;
     let lastEnd = SETTLE_END;
 
@@ -208,9 +208,9 @@
     }, Math.max(0, T0 + LEAN_START - performance.now()));
 
     // 4. Everything lands: the stem becomes its letter
-    await at(lastEnd + 60);
+    await at(lastEnd + 30);
     await stem.animate([{ clipPath: 'polygon(0 0, 100% 0, 70% 100%, 30% 100%)' }, { clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%)' }],
-      { duration: 140, fill: 'forwards' }).finished;
+      { duration: 90, fill: 'forwards' }).finished;
     if (INTRO[pivot] === 'I') {
       glyph.style.opacity = '';
       stem.style.opacity = '0';
@@ -222,22 +222,22 @@
     }
 
     // 5. Dot drops away, then the name scrambles into the big word
-    await at(lastEnd + 320);
+    await at(lastEnd + 170);
     await dot.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(.25em) scale(.3)' }],
-      { duration: 240, easing: 'ease-in', fill: 'forwards' }).finished;
+      { duration: 150, easing: 'ease-in', fill: 'forwards' }).finished;
     word.textContent = INTRO;
     word.classList.add('grad');
     await scramble(Array.from(INTRO), Array.from(FINAL));
 
     // 6. Hold, then glide down to the final spot
-    await sleep(380);
+    await sleep(120);
     phase = 'moving';
     const move = word.animate([{ transform: centerTransform() }, { transform: 'translateY(0) scale(1)' }],
-      { duration: 700, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' });
+      { duration: 480, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' });
     word.style.transform = '';
-    setTimeout(revealMeta, 260);
-    setTimeout(startParticles, 900);
-    setTimeout(revealNav, 1150);
+    setTimeout(revealMeta, 140);
+    setTimeout(startParticles, 250);
+    setTimeout(revealNav, 450);
     await move.finished;
     move.cancel();
     phase = 'done';
@@ -268,12 +268,12 @@
       const tail = from.slice(i + 1).join('');
       if (i < to.length) {
         word.textContent = head + (/\s/.test(to[i]) ? to[i] : GLYPHS[(Math.random() * 26) | 0]) + tail;
-        await sleep(42);
+        await sleep(20);
         word.textContent = head + to[i] + tail;
       } else {
         word.textContent = to.join('') + tail;
       }
-      await sleep(52);
+      await sleep(24);
     }
     word.textContent = to.join('');
   }
@@ -297,9 +297,9 @@
   const SATURATION = 1.0;
 
   // ASCII ball timeline (seconds after the big word lands)
-  const T_GATHER = 1.0;      // characters start flying together
-  const GATHER_DUR = 1.3;    // how long each one takes to reach the ball
-  const T_CONVERT = 3.3;     // ball bursts and turns into the photo
+  const T_GATHER = 0.25;     // characters start flying together
+  const GATHER_DUR = 0.75;    // how long each one takes to reach the ball
+  const T_CONVERT = 1.5;     // ball bursts and turns into the photo
   // Ball centre and radius, in photo units (0..1): over the face
   const BALL = { x: 0.49, y: 0.35, r: 0.3 };
   // Most pixels the ball can have (more = denser ball; it also scales with screen size)
@@ -369,8 +369,8 @@
       ox[i] = bx - x;
       oy[i] = by - y;
       const dist = Math.hypot(x - BALL.x, y - BALL.y);
-      delay[i] = T_CONVERT + 0.1 + Math.random() * 0.6 + dist * 0.9;
-      dur[i] = 1.0 + Math.random() * 0.7;
+      delay[i] = T_CONVERT + 0.05 + Math.random() * 0.35 + dist * 0.5;
+      dur[i] = 0.65 + Math.random() * 0.45;
       ph[i] = Math.random() * Math.PI * 2;
       spd[i] = 1.2 + Math.random() * 3.8;
       sizeR[i] = Math.random();
@@ -433,7 +433,7 @@
   let gx0, gy0, gux, guy, guz, gtint, gfade, ggather, gconv, gph, gsize, gtar, gorder;
   const BALLPX = { x: 0, y: 0, r: 100 };
   const PORT = { left: 0, top: 0, Hp: 1 };   // portrait box on screen (CSS px)
-  const LAND_DUR = 1.4;                // seconds for a ball pixel to fly to its spot in the photo
+  const LAND_DUR = 0.9;                // seconds for a ball pixel to fly to its spot in the photo
   let asciiW = 0, asciiH = 0;
 
   // A portrait particle that a ball pixel can land on: natural colour, not too dark, not faded
@@ -477,9 +477,9 @@
         if (d < bd) { bd = d; best = k; }
       }
       gtint[i] = best;
-      gfade[i] = Math.random() * 0.6;
-      ggather[i] = T_GATHER + Math.random() * 0.55;
-      gconv[i] = T_CONVERT + Math.random() * 0.7;
+      gfade[i] = Math.random() * 0.25;
+      ggather[i] = T_GATHER + Math.random() * 0.3;
+      gconv[i] = T_CONVERT + Math.random() * 0.4;
       gph[i] = Math.random() * Math.PI * 2;
       gsize[i] = 2 + Math.random() * 2;                         // pixel size while scattered (CSS px)
     }
@@ -513,7 +513,7 @@
 
     for (let n = 0; n < G; n++) {
       const i = gorder[n];
-      const fadeIn = Math.min(1, Math.max(0, (t - gfade[i]) / 0.5));
+      const fadeIn = Math.min(1, Math.max(0, (t - gfade[i]) / 0.3));
       if (fadeIn <= 0) continue;
 
       // Where it sits on the ball right now (rotate around Y, then tilt)
@@ -686,9 +686,9 @@
 
     // Entrance: the background comes in first, layer by layer; the text intro starts after it.
     // (Uses translate/scale/rotate, which add on top of the parallax transform below.)
-    const BG_STAGGER = 110;     // ms between layers
-    const BG_DUR = 1500;        // ms each layer takes
-    const TEXT_AFTER = 1700;    // ms after the background starts before the text begins (smaller = overlap more)
+    const BG_STAGGER = 55;      // ms between layers
+    const BG_DUR = 850;         // ms each layer takes
+    const TEXT_AFTER = 550;     // ms after the background starts before the text begins (smaller = overlap more)
     const from = (el) =>
       el.classList.contains('glow') ? { opacity: 0, scale: '1.35' } :
       el.classList.contains('ring') ? { opacity: 0, scale: '0.8' } :
