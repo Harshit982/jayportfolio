@@ -6,12 +6,13 @@
 html.lenis, html.lenis body { height: auto; }
 .lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
 .lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+html { color-scheme: dark; }
 body { @apply bg-offwhite text-ink antialiased; }
-::selection { @apply bg-teal text-white; }
+::selection { @apply bg-teal text-offwhite; }
 
 @layer components {
-  .btn-dark { @apply inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-deep; }
-  .btn-light { @apply inline-flex items-center gap-2 rounded-full border border-teal-mist bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:border-teal hover:text-teal; }
+  .btn-dark { @apply inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-ink transition hover:border-white/40 hover:bg-white/10 hover:text-white; }
+  .btn-light { @apply inline-flex items-center gap-2 rounded-full border border-teal-mist bg-surface px-6 py-3 text-sm font-semibold text-ink transition hover:border-teal hover:text-teal; }
   .eyebrow { @apply text-sm font-semibold uppercase tracking-[0.18em] text-teal; }
   .section { @apply mx-auto w-full max-w-6xl px-6 py-24; }
 }

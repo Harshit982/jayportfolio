@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
-import { Parallax, fadeUp, revealWord, smoothScrollTo, viewport } from "@/lib/animations";
+import { fadeUp, revealWord, smoothScrollTo, viewport } from "@/lib/animations";
 
 const items = [
   {
@@ -49,7 +49,7 @@ const C = 300;
 const R = 240;
 const GAP = 360 / items.length;
 const FOCUS = 180;
-// Timing: how long each expertise stays, and how long the ring takes to turn.
+// Phones (no ring): how long each expertise stays, and how long the text takes to change.
 const STEP_MS = 3200;
 const SPIN_S = 0.85;
 const pct = (v: number) => `${(v / 600) * 100}%`;
@@ -69,7 +69,7 @@ function Ball({ i, rot, blur, isActive, onClick }: { i: number; rot: MotionValue
     >
       <motion.span
         style={{ filter }}
-        animate={{ scale: isActive ? 1 : 0.72, backgroundColor: isActive ? "#070909" : "#076164" }}
+        animate={{ scale: isActive ? 1 : 0.72, backgroundColor: isActive ? "#6F87DB" : "#26272D" }}
         transition={{ duration: 0.6 }}
         className="grid h-full w-full place-items-center rounded-full text-white"
       >
@@ -81,25 +81,76 @@ function Ball({ i, rot, blur, isActive, onClick }: { i: number; rot: MotionValue
   );
 }
 
+// Desktop: the section is pinned and page scroll turns the ring, this much scrolling (vh) per expertise.
+const SCROLL_PER_ITEM = 50;
+// Share of each step the ring rests on an item before turning to the next (0 = never rests).
+const HOLD = 0.6;
+
+/** Scroll progress (0..1) -> position in items (0..n-1) that rests on each item, then turns smoothly to the next. */
+function restAndTurn(p: number, n: number) {
+  const x = Math.min(n - 1, Math.max(0, p * (n - 1)));
+  const i = Math.floor(x);
+  const t = x - i;
+  const lo = HOLD / 2, hi = 1 - HOLD / 2;
+  const u = Math.min(1, Math.max(0, (t - lo) / (hi - lo)));
+  const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  return i + e;
+}
+
 export default function Expertise() {
-  // step only ever grows, so the ring always turns the same way (no backwards sweep).
-  const [step, setStep] = useState(0);
-  const active = step % items.length;
+  const sec = useRef<HTMLElement>(null);
+  const n = items.length;
+  const [active, setActive] = useState(0);
+  const [desktop, setDesktop] = useState(false);
   const rot = useMotionValue(0);
   const blur = useMotionValue(0);
 
+  // Is the pinned, scroll-driven ring in use? (it is only shown from the lg breakpoint)
   useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = () => setDesktop(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
+  // Desktop: page scroll turns the ring
+  const { scrollYProgress } = useScroll({ target: sec, offset: ["start start", "end end"] });
+  useMotionValueEvent(scrollYProgress, "change", (p) => {
+    if (!desktop) return;
+    const v = restAndTurn(p, n);
+    rot.set(-v * GAP);
+    blur.set(4 * Math.sin(Math.PI * (v - Math.floor(v)))); // blurs a little only while turning
+    const a = Math.round(v);
+    setActive((cur) => (cur === a ? cur : a));
+  });
+
+  // Phones/tablets (no ring): keep the gentle auto-rotation of the text
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (desktop) return;
+    const t = setTimeout(() => setStep((x) => x + 1), STEP_MS);
+    return () => clearTimeout(t);
+  }, [step, desktop]);
+  useEffect(() => {
+    if (desktop) return;
+    setActive(step % n);
     const a = animate(rot, -step * GAP, { duration: SPIN_S, ease: [0.65, 0, 0.35, 1] });
     const b = animate(blur, [0, 4, 0], { duration: SPIN_S, ease: "easeInOut" });
     return () => { a.stop(); b.stop(); };
-  }, [step, rot, blur]);
+  }, [step, desktop, n, rot, blur]);
 
-  useEffect(() => {
-    const t = setTimeout(() => setStep((s) => s + 1), STEP_MS);
-    return () => clearTimeout(t);
-  }, [step]);
-
-  const goTo = (i: number) => setStep((s) => s + ((i - (s % items.length) + items.length) % items.length));
+  // Clicking a ball or a focus area: desktop scrolls to that item, phones jump straight to it
+  const goTo = (i: number) => {
+    const el = sec.current;
+    if (desktop && el) {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const travel = el.offsetHeight - window.innerHeight;
+      smoothScrollTo(top + (i / (n - 1)) * travel);
+    } else {
+      setStep((x) => x + ((i - (x % n) + n) % n));
+    }
+  };
   const cur = items[active];
 
   const stats = (
@@ -122,68 +173,79 @@ export default function Expertise() {
   );
 
   return (
-    <section id="expertise" className="relative overflow-hidden border-t border-teal-mist bg-offwhite lg:min-h-[min(880px,100vh)]">
-      <Parallax speed={-70} className="pointer-events-none absolute inset-0">
-      {/* Half ring on the right edge */}
-      <div className="pointer-events-none absolute right-0 top-1/2 hidden h-[min(820px,94vh)] w-[min(820px,94vh)] -translate-y-1/2 translate-x-1/2 lg:block">
-        <svg viewBox="0 0 600 600" className="absolute inset-0 h-full w-full">
-          <circle cx={C} cy={C} r={R} fill="none" stroke="#ACD8D5" strokeWidth="90" />
-        </svg>
-        <div className="pointer-events-auto">
-          {items.map((it, i) => (
-            <Ball key={it.title} i={i} rot={rot} blur={blur} isActive={i === active} onClick={() => goTo(i)} />
-          ))}
+    <section
+      id="expertise"
+      ref={sec}
+      className="relative border-t border-teal-mist bg-offwhite max-lg:overflow-hidden lg:[height:var(--expertise-h)]"
+      style={{ ["--expertise-h" as string]: `calc(100vh + ${(n - 1) * SCROLL_PER_ITEM}vh)` }}
+    >
+      {/* Pinned stage (desktop): stays on screen while the scroll turns the ring */}
+      <div className="relative lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
+        <div className="pointer-events-none absolute inset-0">
+          {/* Half ring on the right edge */}
+          <div className="pointer-events-none absolute right-0 top-1/2 hidden h-[min(820px,94vh)] w-[min(820px,94vh)] -translate-y-1/2 translate-x-1/2 lg:block">
+            <svg viewBox="0 0 600 600" className="absolute inset-0 h-full w-full">
+              <circle cx={C} cy={C} r={R} fill="none" stroke="#1A1B1F" strokeWidth="90" />
+            </svg>
+            <div className="pointer-events-auto">
+              {items.map((it, i) => (
+                <Ball key={it.title} i={i} rot={rot} blur={blur} isActive={i === active} onClick={() => goTo(i)} />
+              ))}
+            </div>
+
+            {/* Keywords inside the ring's hollow, placed relative to the ring so they clear the active ball at any size */}
+            <div className="absolute left-[22%] top-1/2 z-20 w-[27%] -translate-y-1/2">{stats}</div>
+          </div>
         </div>
 
-        {/* Keywords inside the ring's hollow, placed relative to the ring so they clear the active ball at any size */}
-        <div className="absolute left-[22%] top-1/2 z-20 w-[27%] -translate-y-1/2">{stats}</div>
-      </div>
-      </Parallax>
+        <div className="relative z-10 mx-auto flex max-w-6xl items-center px-6 py-14 lg:h-full lg:pt-20">
+          <div className="max-w-[520px]">
+            <motion.span variants={fadeUp} initial="hidden" whileInView="show" viewport={viewport} className="inline-block rounded bg-teal-mist px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-teal-deep">
+              Expertise · 0{active + 1} / 0{n}
+            </motion.span>
 
-      <div className="relative z-10 mx-auto flex max-w-6xl items-center px-6 py-14 lg:min-h-[min(880px,100vh)] lg:pt-20">
-        <Parallax speed={30} className="max-w-[520px]">
-          <motion.span variants={fadeUp} initial="hidden" whileInView="show" viewport={viewport} className="inline-block rounded bg-teal-mist px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-teal-deep">
-            Expertise · 0{active + 1} / 0{items.length}
-          </motion.span>
+            <div className="mt-4 min-h-[190px] lg:min-h-[200px]">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={active}
+                  initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -24, filter: "blur(6px)" }}
+                  transition={{ duration: 0.35 }}
+                >
+                  <h2 className="max-w-md text-3xl font-semibold leading-[1.1] sm:text-4xl lg:text-[42px]">{cur.title}</h2>
+                  <p className="mt-3 max-w-sm text-sm leading-relaxed">{cur.text}</p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
-          <div className="mt-4 min-h-[190px] lg:min-h-[200px]">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active}
-                initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, y: -24, filter: "blur(6px)" }}
-                transition={{ duration: 0.35 }}
-              >
-                <h2 className="max-w-md text-3xl font-semibold leading-[1.1] sm:text-4xl lg:text-[42px]">{cur.title}</h2>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed">{cur.text}</p>
-              </motion.div>
-            </AnimatePresence>
+            <div className="mb-6 lg:hidden">{stats}</div>
+
+            <a href="#contact" className="mt-1 inline-block rounded bg-teal px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-offwhite transition hover:bg-teal-deep hover:text-white">
+              Let&apos;s Talk
+            </a>
+
+            <p className="mt-6 text-[11px] text-slate-400">Focus areas</p>
+            <div className="mt-1.5 max-w-xs rounded-md border border-teal-mist bg-surface p-2.5">
+              <ul className="space-y-0.5">
+                {items.map((it, i) => (
+                  <li key={it.title}>
+                    <button
+                      onClick={() => goTo(i)}
+                      className={`flex w-full items-center gap-3 rounded px-2 py-1 text-left text-[11px] font-bold uppercase tracking-wide transition ${i === active ? "bg-teal-mist text-teal-deep" : "text-slate-500 hover:text-teal"}`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${i === active ? "bg-teal" : "bg-slate-400"}`} />
+                      {it.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* scroll cue (desktop) */}
+            <p className="mt-5 hidden text-[10px] uppercase tracking-[0.18em] text-slate-400 lg:block">Scroll to turn ↓</p>
           </div>
-
-          <div className="mb-6 lg:hidden">{stats}</div>
-
-          <a href="#contact" className="mt-1 inline-block rounded bg-teal px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-teal-deep">
-            Let&apos;s Talk
-          </a>
-
-          <p className="mt-6 text-[11px] text-slate-400">Focus areas</p>
-          <div className="mt-1.5 max-w-xs rounded-md border border-teal-mist bg-white p-2.5">
-            <ul className="space-y-0.5">
-              {items.map((it, i) => (
-                <li key={it.title}>
-                  <button
-                    onClick={() => goTo(i)}
-                    className={`flex w-full items-center gap-3 rounded px-2 py-1 text-left text-[11px] font-bold uppercase tracking-wide transition ${i === active ? "bg-teal-mist text-teal-deep" : "text-slate-500 hover:text-teal"}`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${i === active ? "bg-teal" : "bg-slate-400"}`} />
-                    {it.title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Parallax>
+        </div>
       </div>
     </section>
   );
@@ -264,7 +326,7 @@ const LAST = ecoCards.length - 1;
 const H_SPEED = 0.9;
 
 const FEATURED_BG =
-  "radial-gradient(85% 60% at 50% 100%, #070909 0%, transparent 80%), radial-gradient(60% 45% at 20% 15%, #076164 0%, transparent 100%), linear-gradient(180deg, #A0A1A0 0%, #5F6161 100%)";
+  "radial-gradient(85% 60% at 50% 100%, #000000 0%, transparent 80%), radial-gradient(60% 45% at 20% 15%, #6F87DB 0%, transparent 100%), linear-gradient(180deg, #3A3D48 0%, #1A1B1F 100%)";
 
 export function TechEcosystem() {
   const outer = useRef<HTMLElement>(null);
@@ -317,7 +379,7 @@ export function TechEcosystem() {
   const step = (d: number) => goToCategory(Math.min(Math.max(cat + d, 0), LAST));
 
   return (
-    <section ref={outer} id="ecosystem" style={{ height }} className="relative border-t border-teal-mist bg-white">
+    <section ref={outer} id="ecosystem" style={{ height }} className="relative border-t border-teal-mist bg-surface">
       <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden pt-16">
       <div className="mx-auto w-full max-w-6xl border-x border-teal-mist">
         {/* Header */}
@@ -350,7 +412,7 @@ export function TechEcosystem() {
 
           {/* Tabs */}
           <motion.div variants={fadeUp} custom={3} className="mx-auto mt-5 flex max-w-full justify-center sm:mt-8">
-            <div ref={tabsEl} className="flex gap-1 overflow-x-auto rounded-xl border border-teal-mist bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div ref={tabsEl} className="flex gap-1 overflow-x-auto rounded-xl border border-teal-mist bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {ecosystem.map((c, ci) => (
                 <button
                   key={c.cat}
@@ -358,7 +420,7 @@ export function TechEcosystem() {
                   onClick={() => goToCategory(ci)}
                   className={`relative shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs transition-colors ${ci === cat ? "text-white" : "text-slate-500 hover:text-ink"}`}
                 >
-                  {ci === cat && <motion.span layoutId="eco-tab" className="absolute inset-0 rounded-lg bg-ink" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
+                  {ci === cat && <motion.span layoutId="eco-tab" className="absolute inset-0 rounded-lg bg-teal-deep" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                   <span className="relative">{c.cat}</span>
                 </button>
               ))}
@@ -386,7 +448,7 @@ export function TechEcosystem() {
                   animate={{ y: isF ? -6 : 0 }}
                   transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                   className={`relative flex h-[clamp(240px,calc(100vh_-_410px),320px)] flex-col overflow-hidden rounded-xl border p-5 transition-[box-shadow,border-color] duration-500 lg:h-[clamp(240px,calc(100vh_-_460px),320px)] ${
-                    isF ? "border-transparent shadow-[0_34px_40px_-26px_#5F6161]" : "border-offwhite bg-offwhite"
+                    isF ? "border-transparent shadow-[0_34px_40px_-26px_#000000]" : "border-offwhite bg-offwhite"
                   }`}
                 >
                   <motion.div aria-hidden className="absolute inset-0" style={{ background: FEATURED_BG }} initial={false} animate={{ opacity: isF ? 1 : 0 }} transition={{ duration: 0.5 }} />
@@ -395,7 +457,7 @@ export function TechEcosystem() {
                       <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors duration-500 ${isF ? "bg-slate-400 text-white" : "bg-teal-mist text-teal-deep"}`}>
                         {c.short}
                       </span>
-                      <span className={`font-mono text-[11px] transition-colors duration-500 ${isF ? "text-teal-mist" : "text-slate-400"}`}>
+                      <span className={`font-mono text-[11px] transition-colors duration-500 ${isF ? "text-ink/70" : "text-slate-400"}`}>
                         {String(i + 1).padStart(2, "0")} / {String(ecoCards.length).padStart(2, "0")}
                       </span>
                     </div>
@@ -408,7 +470,7 @@ export function TechEcosystem() {
                           key={name}
                           title={desc}
                           className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-500 ${
-                            isF ? "border-slate-400 bg-white text-ink" : "border-teal-mist bg-white text-teal-deep"
+                            isF ? "border-slate-400 bg-surface text-ink" : "border-teal-mist bg-surface text-teal-deep"
                           }`}
                         >
                           {name}
@@ -416,7 +478,7 @@ export function TechEcosystem() {
                       ))}
                     </ul>
 
-                    <div className={`mt-auto flex items-center gap-2 pt-4 transition-colors duration-500 ${isF ? "text-teal-mist" : "text-slate-500"}`}>
+                    <div className={`mt-auto flex items-center gap-2 pt-4 transition-colors duration-500 ${isF ? "text-ink/70" : "text-slate-500"}`}>
                       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
                         <path d="M7 3h7l5 5v13H7zM14 3v5h5" />
                       </svg>
@@ -440,7 +502,7 @@ export function TechEcosystem() {
           </p>
           <div className="flex gap-2">
             <button onClick={() => step(-1)} aria-label="Previous" className="grid h-9 w-9 place-items-center rounded-full border border-teal-mist text-ink transition hover:border-ink">←</button>
-            <button onClick={() => step(1)} aria-label="Next" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white transition hover:bg-teal-deep">→</button>
+            <button onClick={() => step(1)} aria-label="Next" className="grid h-9 w-9 place-items-center rounded-full bg-teal-deep text-white transition hover:bg-teal hover:text-offwhite">→</button>
           </div>
         </div>
       </div>

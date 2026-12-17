@@ -45,20 +45,20 @@ function StatBlock({ s }: { s: Stat }) {
         <Counter s={s} />
       </p>
       <p className="mt-3 max-w-[230px] text-xs leading-relaxed text-slate-500">{s.text}</p>
-      <span className="mt-3 inline-block rounded-md bg-white px-3 py-1.5 text-[11px] font-medium">{s.tag}</span>
+      <span className="mt-3 inline-block rounded-md bg-surface px-3 py-1.5 text-[11px] font-medium">{s.tag}</span>
     </div>
   );
 }
 
 function PillarCard({ p }: { p: (typeof pillars)[number] }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-3xl border border-white bg-white px-5 py-5">
+    <div className="flex items-start justify-between gap-3 rounded-3xl border border-surface bg-surface px-5 py-5">
       <p className="text-sm font-medium leading-snug">
         {p.title[0]}
         {p.title[1] && <br />}
         {p.title[1]}
       </p>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teal text-white">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teal text-offwhite">
         <svg viewBox="0 0 24 24" className="h-5 w-5">{p.icon}</svg>
       </span>
     </div>
@@ -85,8 +85,8 @@ export default function Impact() {
             <span className="text-4xl font-medium">Impact</span>
           </h2>
           <motion.svg viewBox="0 0 40 40" className="h-10 w-10" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: "linear" }}>
-            <circle cx="20" cy="20" r="15" fill="none" stroke="#ACD8D5" strokeWidth="5" />
-            <path d="M20 5a15 15 0 0 1 15 15" fill="none" stroke="#070909" strokeWidth="5" strokeLinecap="round" />
+            <circle cx="20" cy="20" r="15" fill="none" stroke="#2A2C33" strokeWidth="5" />
+            <path d="M20 5a15 15 0 0 1 15 15" fill="none" stroke="#E9EBF0" strokeWidth="5" strokeLinecap="round" />
           </motion.svg>
         </div>
 
@@ -107,15 +107,15 @@ export default function Impact() {
           <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full">
             <defs>
               <radialGradient id="impact-core" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#F7F6F3" />
-                <stop offset="45%" stopColor="#ACD8D5" />
-                <stop offset="100%" stopColor="#03A594" />
+                <stop offset="0%" stopColor="#050506" />
+                <stop offset="45%" stopColor="#2A2C33" />
+                <stop offset="100%" stopColor="#9DB1F3" />
               </radialGradient>
               <radialGradient id="impact-glow" cx={C.x + 30} cy={C.y} r="260" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#03A594" />
-                <stop offset="38%" stopColor="#03A594" />
-                <stop offset="68%" stopColor="#ACD8D5" />
-                <stop offset="100%" stopColor="#F7F6F3" />
+                <stop offset="0%" stopColor="#9DB1F3" />
+                <stop offset="38%" stopColor="#9DB1F3" />
+                <stop offset="68%" stopColor="#2A2C33" />
+                <stop offset="100%" stopColor="#050506" />
               </radialGradient>
               <clipPath id="impact-right">
                 <rect x={C.x} y={0} width={VW - C.x} height={VH} />
@@ -123,13 +123,13 @@ export default function Impact() {
             </defs>
 
             {/* Dotted arc (left half) */}
-            <path d={`M${C.x} ${C.y - ARC_R} A${ARC_R} ${ARC_R} 0 0 0 ${C.x} ${C.y + ARC_R}`} fill="none" stroke="#03A594" strokeWidth="1.5" strokeDasharray="2 6" />
+            <path d={`M${C.x} ${C.y - ARC_R} A${ARC_R} ${ARC_R} 0 0 0 ${C.x} ${C.y + ARC_R}`} fill="none" stroke="#9DB1F3" strokeWidth="1.5" strokeDasharray="2 6" />
 
             {/* Disc: band, rotating ticks, core */}
-            <circle cx={C.x} cy={C.y} r={188} fill="none" stroke="#ACD8D5" strokeWidth="10" />
+            <circle cx={C.x} cy={C.y} r={188} fill="none" stroke="#2A2C33" strokeWidth="10" />
             <motion.g animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 80, ease: "linear" }}>
               {ticks.map((t, i) => (
-                <line key={i} {...t} stroke="#03A594" strokeWidth="3.2" strokeLinecap="round" />
+                <line key={i} {...t} stroke="#9DB1F3" strokeWidth="3.2" strokeLinecap="round" />
               ))}
             </motion.g>
             <circle cx={C.x} cy={C.y} r={116} fill="url(#impact-core)" />
@@ -154,7 +154,7 @@ export default function Impact() {
                 <g key={y}>
                   <motion.path
                     d={`M${LINE_START} ${y} L${x2} ${y}`}
-                    stroke="#03A594"
+                    stroke="#9DB1F3"
                     strokeWidth="1.5"
                     fill="none"
                     strokeDasharray={len}
@@ -167,7 +167,7 @@ export default function Impact() {
                     cx={x2}
                     cy={y}
                     r="5"
-                    fill="#03A594"
+                    fill="#9DB1F3"
                     initial={{ scale: 0 }}
                     whileInView={{ scale: 1 }}
                     viewport={{ once: true }}

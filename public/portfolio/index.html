@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio</title>
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,700;0,800;1,300;1,400&display=swap">
+  <link rel="stylesheet" href="hero.css">
+  <!-- When shown inside the main site (iframe): the site already has its own navbar, so hide this one -->
+  <script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
+  <style>.embedded .nav { display: none !important; }</style>
+</head>
+<body>
+
+  <!--
+    EDIT HERE
+    - data-intro : the name that tumbles in before turning into the big word
+    - data-final : the big word that stays on screen
+    - .brand     : your name in the top-left corner
+    - .role      : the line under the big word
+  -->
+  <section class="hero" id="home">
+    <nav class="nav">
+      <a class="brand" href="#home">jayprakash</a>
+      <ul class="links">
+        <li><a class="active" href="#home">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#service">Service</a></li>
+        <li><a href="#project">Project</a></li>
+        <li><a href="#components">Components</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+
+    <!-- Parallax background.
+         data-depth : px the layer drifts with the mouse (at the screen edge)
+         data-speed : scroll parallax. 0.5 = moves at half the page speed (far away, lags behind),
+                      negative = moves faster than the page (close to you)
+         data-zoom  : how much it grows while the hero scrolls away (0.2 = +20%) -->
+    <div class="bg" aria-hidden="true">
+      <div class="layer glow g1" data-depth="10"  data-speed="0.65" data-zoom="0.3"></div>
+      <div class="layer glow g2" data-depth="-16" data-speed="0.5"  data-zoom="0.2"></div>
+      <div class="layer ring r2" data-depth="18"  data-speed="0.55" data-zoom="0.18"></div>
+      <div class="layer ring r1" data-depth="-12" data-speed="0.4"  data-zoom="0.3"></div>
+      <div class="layer dots d2" data-depth="26"  data-speed="0.25"></div>
+      <div class="layer dots d1" data-depth="-22" data-speed="-0.3"></div>
+      <i class="layer spark s2" data-depth="-30" data-speed="-0.45"></i>
+      <i class="layer spark s1" data-depth="34"  data-speed="-0.6"></i>
+      <i class="layer spark s3" data-depth="22"  data-speed="-0.8"></i>
+    </div>
+
+    <canvas id="ascii" aria-hidden="true"></canvas>
+    <canvas id="particles" aria-hidden="true"></canvas>
+
+    <div class="stage">
+      <h1 id="word" data-intro="JAYPRAKASH" data-final="PORTFOLIO">PORTFOLIO</h1>
+      <div class="meta">
+        <p class="role"><b>React Native</b> <i>Developer</i></p>
+        <div class="actions">
+          <a class="round" href="#about" aria-label="Scroll down">
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="pill" href="#contact">Contact</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="particles-data.js"></script>
+  <script src="hero.js"></script>
+  <script>
+    // Inside the main site, in-page links (#about, #contact ...) should scroll the main page, not this frame
+    if (window.self !== window.top) {
+      document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[href^="#"]');
+        if (!a || a.classList.contains('brand')) return;
+        var id = a.getAttribute('href').slice(1);
+        var target = id && window.parent.document.getElementById(id);
+        e.preventDefault();
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // Mouse-wheel / trackpad over this frame: hand it to the main page so its smooth scrolling (Lenis)
+      // handles it. Otherwise the browser scrolls natively here and fights with Lenis, which looks laggy.
+      document.addEventListener('wheel', function (e) {
+        try {
+          var P = window.parent;
+          if (e.ctrlKey || !P.document.documentElement.classList.contains('lenis')) return;  // zoom, or no smooth scroller: leave it native
+          e.preventDefault();
+          P.dispatchEvent(new P.WheelEvent('wheel', {
+            deltaX: e.deltaX, deltaY: e.deltaY, deltaZ: e.deltaZ, deltaMode: e.deltaMode,
+            bubbles: true, cancelable: true
+          }));
+        } catch (_) { /* parent not reachable: keep native scrolling */ }
+      }, { passive: false });
+    }
+  </script>
+</body>
+</html>

@@ -2,56 +2,12 @@
 
 import Image from "next/image";
 import { Fragment, useRef } from "react";
-import { motion, type Variants } from "framer-motion";
-import { Parallax, fadeUp, formatCount, revealWord, stagger, useCountUp, viewport, type CountUp } from "@/lib/animations";
+import { motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
+import { fadeUp, formatCount, revealWord, stagger, useCountUp, viewport, type CountUp } from "@/lib/animations";
 
 /* ---------- Reveal animations ---------- */
 
-const SPARKLE = "M12 1c.6 6.4 4.6 10.4 11 11-6.4.6-10.4 4.6-11 11-.6-6.4-4.6-10.4-11-11 6.4-.6 10.4-4.6 11-11z";
-const PANELS = 4;
-const SWOOSH_LEN = 290;
 const easeOut = [0.22, 1, 0.36, 1] as const;
-const easeInOut = [0.76, 0, 0.24, 1] as const;
-
-// Image: four panels split away (alternating up / down) while the image settles from a zoom.
-const panel: Variants = {
-  hidden: { y: "0%" },
-  show: (i: number) => ({ y: i % 2 ? "101%" : "-101%", transition: { duration: 1.1, ease: easeInOut, delay: 0.15 + i * 0.09 } }),
-};
-const imageSettle: Variants = {
-  hidden: { scale: 1.3 },
-  show: { scale: 1, transition: { duration: 1.8, ease: easeOut, delay: 0.15 } },
-};
-const archOutline: Variants = {
-  hidden: { opacity: 0, scale: 0.94 },
-  show: { opacity: 1, scale: 1, transition: { duration: 1.2, ease: easeOut, delay: 0.5 } },
-};
-const sparkleIn: Variants = {
-  hidden: { scale: 0, rotate: -120 },
-  show: { scale: 1, rotate: 0, transition: { duration: 0.8, ease: easeOut, delay: 0.9 } },
-};
-
-// Text
-const lineGrow: Variants = {
-  hidden: { scaleX: 0 },
-  show: { scaleX: 1, transition: { duration: 0.9, ease: easeOut } },
-};
-const trackIn: Variants = {
-  hidden: { opacity: 0, letterSpacing: "0.9em" },
-  show: { opacity: 1, letterSpacing: "0.35em", transition: { duration: 1, ease: easeOut, delay: 0.1 } },
-};
-const drawSwoosh: Variants = {
-  hidden: { strokeDashoffset: SWOOSH_LEN },
-  show: { strokeDashoffset: 0, transition: { duration: 0.9, ease: easeOut, delay: 0.9 } },
-};
-const riseIn: Variants = {
-  hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: easeOut, delay: 1.3 } },
-};
-const writeOn: Variants = {
-  hidden: { clipPath: "inset(-40% 105% -40% -10%)" },
-  show: { clipPath: "inset(-40% -10% -40% -10%)", transition: { duration: 1.6, ease: "easeInOut", delay: 0.4 } },
-};
 
 /** Splits text into words that each rise from behind a mask, one after another. */
 function SplitWords({ text, delay = 0, step = 0.06, className = "", wordClass = "" }: { text: string; delay?: number; step?: number; className?: string; wordClass?: string }) {
@@ -107,68 +63,121 @@ const stats = [
   },
 ];
 
+const WORD = "ABOUT";
+const letterRise: Variants = {
+  hidden: { y: "105%" },
+  show: (i: number) => ({ y: "0%", transition: { duration: 1.1, ease: easeOut, delay: i * 0.07 } }),
+};
+const polaroidIn: Variants = {
+  hidden: { opacity: 0, y: 90, rotate: 7 },
+  show: { opacity: 1, y: 0, rotate: -3, transition: { duration: 1.2, ease: easeOut, delay: 0.25 } },
+};
+
+const facts = [
+  { k: "Name", v: "Jayaprakash" },
+  { k: "Role", v: "Technology Leader" },
+  { k: "Location", v: "India" },
+];
+
 export default function About() {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  // 0 when the section's top enters at the bottom of the screen -> 1 when it has passed the top
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const wordY = useTransform(scrollYProgress, [0, 0.45], reduce ? [0, 0] : [70, -50]);
+  const photoY = useTransform(scrollYProgress, [0.1, 0.8], reduce ? [0, 0] : [60, -60]);
+
   return (
-    <section id="about" className="relative overflow-hidden bg-offwhite">
-      <div className="mx-auto max-w-6xl px-6 pt-24">
-        <div className="grid items-end gap-10 md:grid-cols-[0.9fr_1.1fr]">
-          {/* Arch portrait: split-panel reveal */}
-          <Parallax speed={-45} className="w-full">
-          <motion.div initial="hidden" whileInView="show" viewport={viewport} className="relative mx-auto h-[460px] w-full max-w-[400px] md:h-[520px]">
-            <motion.div variants={archOutline} className="absolute inset-x-0 bottom-0 top-0 rounded-t-[200px] border border-teal" />
-            <motion.svg variants={sparkleIn} viewBox="0 0 24 24" className="absolute -left-4 top-1/3 z-10 h-7 w-7 text-teal" fill="currentColor"><path d={SPARKLE} /></motion.svg>
-            <div className="absolute inset-x-5 bottom-0 top-5 overflow-hidden rounded-t-[180px] bg-teal-mist">
-              <motion.div variants={imageSettle} className="absolute inset-0">
-                <Image src="/images/avatar.svg" alt="Portrait of Jayaprakash" fill className="object-contain object-bottom" />
-              </motion.div>
-              <div className="absolute inset-0 flex">
-                {Array.from({ length: PANELS }, (_, i) => (
-                  <motion.div key={i} custom={i} variants={panel} className={`-mr-px h-full flex-1 ${i % 2 ? "bg-teal-deep" : "bg-teal"}`} />
-                ))}
-              </div>
-            </div>
-          </motion.div>
-          </Parallax>
+    <section
+      id="about"
+      ref={ref}
+      className="relative z-10 overflow-hidden rounded-t-[2rem] border-t border-white/10 bg-offwhite shadow-[0_-40px_80px_rgba(0,0,0,0.7)] sm:rounded-t-[3rem]"
+    >
+      {/* Giant word: letters rise from below, then it drifts up with the scroll */}
+      <motion.h2
+        aria-label="About"
+        style={{ y: wordY }}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+        className="flex select-none justify-center px-4 pt-10 text-[clamp(3.5rem,16vw,14.5rem)] font-extrabold leading-[0.82] tracking-[-0.04em] sm:pt-14"
+      >
+        {WORD.split("").map((c, i) => (
+          <span key={i} aria-hidden className="-mx-[0.05em] inline-block overflow-hidden px-[0.05em] pb-[0.06em] pt-[0.04em]">
+            <motion.span
+              custom={i}
+              variants={letterRise}
+              className="inline-block text-white [-webkit-text-stroke:0.035em_currentColor] [paint-order:stroke_fill]"
+            >
+              {c}
+            </motion.span>
+          </span>
+        ))}
+      </motion.h2>
 
-          {/* Copy: masked text reveal */}
-          <Parallax speed={30}>
-          <motion.div initial="hidden" whileInView="show" viewport={viewport} className="pb-16 md:pb-24">
-            <div className="flex items-center gap-4 text-teal">
-              <motion.span variants={lineGrow} style={{ originX: 1 }} className="h-px flex-1 bg-teal" />
-              <motion.svg variants={sparkleIn} viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d={SPARKLE} /></motion.svg>
-              <motion.span variants={trackIn} className="text-sm font-medium uppercase text-ink">About Me</motion.span>
-              <motion.span variants={lineGrow} style={{ originX: 0 }} className="h-px flex-1 bg-teal" />
-            </div>
+      <motion.div
+        initial="hidden"
+        whileInView="show"
+        viewport={viewport}
+        className="mx-auto grid max-w-6xl gap-10 px-6 pb-24 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-8"
+      >
+        {/* Small label */}
+        <motion.p variants={fadeUp} className="text-xs font-semibold uppercase tracking-[0.2em] text-teal lg:col-span-2 lg:pt-3">
+          (About me)
+        </motion.p>
 
-            <h2 className="mt-8 font-serif text-5xl font-bold leading-[1.05] sm:text-6xl lg:text-7xl">
-              <SplitWords text="Who is" delay={0.25} step={0.09} />
-              <SplitWords text="Jayaprakash?" delay={0.45} className="block" wordClass="-mb-[0.2em] bg-gradient-to-r from-teal to-teal-deep bg-clip-text pb-[0.2em] text-transparent" />
-            </h2>
-            <svg viewBox="0 0 280 20" className="mt-1 h-5 w-64 text-teal-deep" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <motion.path variants={drawSwoosh} d="M4 16C70 4 160 2 276 12" strokeDasharray={SWOOSH_LEN} />
-            </svg>
+        {/* Headline + story */}
+        <div className="lg:col-span-6">
+          <h3 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-4xl lg:text-[2.75rem]">
+            <SplitWords text="I'm Jayaprakash." delay={0.1} step={0.06} />{" "}
+            <SplitWords text="Transforming Technology." delay={0.25} step={0.06} wordClass="text-slate-500" />{" "}
+            <SplitWords text="Leading Innovation." delay={0.4} step={0.06} wordClass="text-teal" />
+          </h3>
 
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-500">
-              <SplitWords
-                text="Hey there, I'm Jayaprakash — a professional passionate about creating meaningful work that blends thoughtful strategy with reliable execution."
-                delay={0.8}
-                step={0.018}
-              />
-            </p>
-
-            <motion.div variants={riseIn} className="mt-8 flex flex-wrap items-center justify-between gap-6">
-              <a href="#contact" className="inline-flex items-center gap-6 rounded-full border-2 border-teal bg-ink py-2 pl-8 pr-2 text-base font-medium text-white transition hover:bg-teal-deep">
-                Download CV
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-teal">
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14" /></svg>
-                </span>
-              </a>
-              <motion.span variants={writeOn} className="font-script text-5xl leading-none text-ink sm:text-6xl">Jayaprakash</motion.span>
-            </motion.div>
-          </motion.div>
-          </Parallax>
+          <div className="mt-10 space-y-5 text-base leading-relaxed text-slate-500 sm:text-[1.05rem]">
+            <motion.p variants={fadeUp} custom={5} className="text-lg leading-relaxed text-ink">
+              I am a <strong className="font-semibold text-teal">Technology &amp; Engineering Leader with 20+ years of experience</strong> driving
+              enterprise technology strategy and digital transformation across banking, financial services, and telecommunications.
+            </motion.p>
+            <motion.p variants={fadeUp} custom={6}>
+              I specialize in enterprise architecture, cloud-native engineering, microservices, legacy modernization, and DevSecOps, building
+              scalable solutions that deliver business value.
+            </motion.p>
+            <motion.p variants={fadeUp} custom={7}>
+              My initiatives have achieved{" "}
+              <strong className="font-semibold text-ink">30% lower infrastructure costs, 40% faster deployments, and 25–35% fewer production incidents.</strong>
+            </motion.p>
+            <motion.p variants={fadeUp} custom={8} className="border-l-2 border-teal pl-4">
+              Passionate about <strong className="font-semibold text-teal">Generative AI, Agentic AI, and intelligent automation</strong>, I believe in
+              combining strong engineering, innovation, and leadership to shape the future of enterprise technology.
+            </motion.p>
+          </div>
         </div>
-      </div>
+
+        {/* Polaroid + facts */}
+        <motion.div style={{ y: photoY }} className="mx-auto w-full max-w-[300px] lg:col-span-4 lg:mx-0 lg:ml-auto lg:mt-24">
+          <motion.figure
+            variants={polaroidIn}
+            whileHover={{ rotate: 0, scale: 1.02 }}
+            className="rounded-sm bg-white p-3 pb-14 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)]"
+          >
+            <div className="relative aspect-square overflow-hidden bg-surface">
+              <Image src="/images/jayaprakash.jpg" alt="Jayaprakash" fill sizes="300px" className="object-cover grayscale contrast-125" />
+              {/* duotone tint in the site's accent */}
+              <div aria-hidden className="absolute inset-0 bg-teal mix-blend-multiply opacity-60" />
+            </div>
+          </motion.figure>
+
+          <dl className="mt-8 divide-y divide-white/10 border-y border-white/10">
+            {facts.map((f, i) => (
+              <motion.div key={f.k} variants={fadeUp} custom={9 + i} className="flex items-baseline gap-4 py-2.5">
+                <dt className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">{f.k}</dt>
+                <dd className="font-script text-3xl leading-none text-ink">{f.v}</dd>
+              </motion.div>
+            ))}
+          </dl>
+        </motion.div>
+      </motion.div>
 
       {/* Stats bar */}
       <motion.dl
@@ -176,7 +185,7 @@ export default function About() {
         initial="hidden"
         whileInView="show"
         viewport={viewport}
-        className="relative z-10 mx-4 mt-2 grid max-w-6xl grid-cols-2 gap-x-3 gap-y-6 rounded-[2rem] border border-teal-mist bg-white px-4 py-6 sm:mx-6 sm:px-10 md:-mt-10 lg:mx-auto lg:grid-cols-4 lg:rounded-full"
+        className="relative z-10 mx-4 mt-2 grid max-w-6xl grid-cols-2 gap-x-3 gap-y-6 rounded-[2rem] border border-teal-mist bg-surface px-4 py-6 sm:mx-6 sm:px-10 md:-mt-10 lg:mx-auto lg:grid-cols-4 lg:rounded-full"
       >
         {stats.map((s, i) => (
           <motion.div key={s.v} variants={fadeUp} custom={i} className={`flex items-center gap-4 lg:px-6 ${i > 0 ? "lg:border-l lg:border-slate-400" : ""}`}>
@@ -188,7 +197,6 @@ export default function About() {
           </motion.div>
         ))}
       </motion.dl>
-      <div className="h-16" />
     </section>
   );
 }

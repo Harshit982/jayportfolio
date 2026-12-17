@@ -81,7 +81,7 @@ export default function Navbar() {
         >
           {/* Logo */}
           <a href="#home" onClick={go("home")} className="flex shrink-0 items-center gap-2 text-base font-bold sm:text-lg">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-teal text-white sm:h-9 sm:w-9">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-teal text-offwhite sm:h-9 sm:w-9">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d={SPARK} /></svg>
             </span>
             Jayaprakash
@@ -120,7 +120,7 @@ export default function Navbar() {
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
               aria-controls="mobile-menu"
-              className="relative grid h-11 w-11 place-items-center rounded-full border border-teal-mist bg-white lg:hidden"
+              className="relative grid h-11 w-11 place-items-center rounded-full border border-teal-mist bg-surface lg:hidden"
             >
               <span className="relative block h-3.5 w-5">
                 <motion.span animate={open ? { top: 6, rotate: 45 } : { top: 0, rotate: 0 }} className="absolute left-0 block h-0.5 w-5 rounded bg-ink" />

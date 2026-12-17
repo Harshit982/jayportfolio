@@ -42,14 +42,14 @@ function Silk() {
     <svg aria-hidden viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 h-full w-full">
       <defs>
         <linearGradient id="silk-a" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ACD8D5" />
-          <stop offset="55%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#F7F6F3" />
+          <stop offset="0%" stopColor="#2A2C33" />
+          <stop offset="55%" stopColor="#1A1B1F" />
+          <stop offset="100%" stopColor="#050506" />
         </linearGradient>
         <linearGradient id="silk-b" x1="1" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor="#ACD8D5" />
-          <stop offset="60%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#F7F6F3" />
+          <stop offset="0%" stopColor="#2A2C33" />
+          <stop offset="60%" stopColor="#1A1B1F" />
+          <stop offset="100%" stopColor="#050506" />
         </linearGradient>
         <filter id="silk-soft" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="18" />
@@ -59,23 +59,23 @@ function Silk() {
       {/* Soft folds */}
       <motion.g animate={{ y: [0, -14, 0] }} transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}>
         <path d="M0 0 H230 C180 70 110 125 0 200 Z" fill="url(#silk-a)" />
-        <path d="M0 0 H140 C110 48 65 85 0 125 Z" fill="#FFFFFF" filter="url(#silk-soft)" />
+        <path d="M0 0 H140 C110 48 65 85 0 125 Z" fill="#1A1B1F" filter="url(#silk-soft)" />
         <path d="M1280 0 C1370 110 1480 190 1600 220 V0 Z" fill="url(#silk-b)" />
       </motion.g>
       <motion.g animate={{ y: [0, 12, 0] }} transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}>
         <path d="M1600 900 H1240 C1350 850 1450 790 1510 720 C1555 668 1585 610 1600 570 Z" fill="url(#silk-b)" />
         <path d="M0 740 C90 770 150 830 180 900 H0 Z" fill="url(#silk-a)" />
-        <path d="M200 900 C480 760 760 700 1100 760 C1300 795 1450 860 1520 900 Z" fill="#FFFFFF" filter="url(#silk-soft)" />
+        <path d="M200 900 C480 760 760 700 1100 760 C1300 795 1450 860 1520 900 Z" fill="#1A1B1F" filter="url(#silk-soft)" />
       </motion.g>
 
       {/* Thin teal edges that draw in */}
       <g fill="none" strokeLinecap="round" strokeDasharray="2400">
-        <motion.path variants={draw(0.2)} d="M230 0 C180 70 110 125 0 200" stroke="#03A594" strokeWidth="1.6" />
-        <motion.path variants={draw(0.35)} d="M140 0 C110 48 65 85 0 125" stroke="#ACD8D5" strokeWidth="1.2" />
-        <motion.path variants={draw(0.5)} d="M1280 0 C1370 110 1480 190 1600 220" stroke="#03A594" strokeWidth="1.4" />
-        <motion.path variants={draw(0.4)} d="M1240 900 C1350 850 1450 790 1510 720 C1555 668 1585 610 1600 570" stroke="#03A594" strokeWidth="1.6" />
-        <motion.path variants={draw(0.6)} d="M0 740 C90 770 150 830 180 900" stroke="#076164" strokeWidth="1.2" />
-        <motion.path variants={draw(0.75)} d="M0 805 C55 822 95 860 112 900" stroke="#ACD8D5" strokeWidth="1" />
+        <motion.path variants={draw(0.2)} d="M230 0 C180 70 110 125 0 200" stroke="#9DB1F3" strokeWidth="1.6" />
+        <motion.path variants={draw(0.35)} d="M140 0 C110 48 65 85 0 125" stroke="#2A2C33" strokeWidth="1.2" />
+        <motion.path variants={draw(0.5)} d="M1280 0 C1370 110 1480 190 1600 220" stroke="#9DB1F3" strokeWidth="1.4" />
+        <motion.path variants={draw(0.4)} d="M1240 900 C1350 850 1450 790 1510 720 C1555 668 1585 610 1600 570" stroke="#9DB1F3" strokeWidth="1.6" />
+        <motion.path variants={draw(0.6)} d="M0 740 C90 770 150 830 180 900" stroke="#6F87DB" strokeWidth="1.2" />
+        <motion.path variants={draw(0.75)} d="M0 805 C55 822 95 860 112 900" stroke="#2A2C33" strokeWidth="1" />
       </g>
     </svg>
   );
@@ -133,7 +133,7 @@ function Field({
 }
 
 const inputCls = (bad: boolean) =>
-  `mt-1.5 w-full rounded-xl border bg-offwhite px-4 py-2.5 text-sm text-ink placeholder:text-slate-400 outline-none transition focus:border-teal focus:bg-white focus:ring-4 focus:ring-teal-mist ${
+  `mt-1.5 w-full rounded-xl border bg-offwhite px-4 py-2.5 text-sm text-ink placeholder:text-slate-400 outline-none transition focus:border-teal focus:bg-surface focus:ring-4 focus:ring-teal/25 ${
     bad ? "border-teal-deep" : "border-teal-mist"
   }`;
 
@@ -160,11 +160,11 @@ function ContactForm() {
   };
 
   return (
-    <form noValidate onSubmit={onSubmit} className="w-full rounded-3xl border border-teal-mist bg-white p-6 sm:p-7">
+    <form noValidate onSubmit={onSubmit} className="w-full rounded-3xl border border-teal-mist bg-surface p-6 sm:p-7">
       <AnimatePresence mode="wait">
         {sent ? (
           <motion.div key="sent" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="py-8 text-center">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-teal text-white">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-teal text-offwhite">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
@@ -196,7 +196,7 @@ function ContactForm() {
                 <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="rounded-full border border-teal-mist px-5 py-3 text-sm font-medium text-ink transition hover:border-teal hover:text-teal-deep">
                   Connect on LinkedIn
                 </a>
-                <button type="submit" className="group inline-flex items-center gap-4 rounded-full border-2 border-teal bg-ink py-1.5 pl-6 pr-1.5 text-sm font-medium text-white transition hover:bg-teal-deep">
+                <button type="submit" className="group inline-flex items-center gap-4 rounded-full border-2 border-teal bg-surface py-1.5 pl-6 pr-1.5 text-sm font-medium text-white transition hover:bg-teal-deep">
                   Send Message
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-teal transition-transform duration-300 group-hover:translate-x-0.5">
                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -239,7 +239,7 @@ export default function Contact() {
                         <motion.span
                           variants={revealWord}
                           custom={0.2 + li * 0.45 + wi * 0.06}
-                          className={`inline-block ${accent ? "-mb-[0.2em] bg-gradient-to-r from-teal to-teal-deep bg-clip-text pb-[0.2em] text-transparent" : ""}`}
+                          className={`inline-block ${accent ? "-mb-[0.2em] bg-gradient-to-r from-white to-slate-400 bg-clip-text pb-[0.2em] text-transparent" : ""}`}
                         >
                           {w}
                         </motion.span>

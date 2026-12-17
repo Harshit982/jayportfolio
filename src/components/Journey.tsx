@@ -1,48 +1,112 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView } from "framer-motion";
-import { Parallax, fadeUp, stagger, viewport } from "@/lib/animations";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { fadeUp, setScrollLocked, stagger, viewport } from "@/lib/animations";
 
-type Step = { dates: string; role: string; company: string; text: string; focus?: string[] };
+type Step = { dates: string; role: string; company: string; text: string; location?: string; client?: string; bullets?: string[]; tech?: string[]; focus?: string[]; year: string; logo: string; fit: { w: number; h: number }; colors: [string, string] };
 
-// Career history, oldest first.
+// Career history, oldest first. `colors` = the card's colours when it is "on" (inactive cards are black & white).
 const steps: Step[] = [
   {
     dates: "August 2007 – January 2010",
     role: "Software Engineer",
     company: "CGI",
-    text: "Developed enterprise Java applications and telecommunications portals, contributing throughout the software development lifecycle.",
+    year: "2007",
+    logo: "/images/logos/cgi.png",
+    fit: { w: 44, h: 52 },
+    colors: ["#E31937", "#3A0710"],
+    location: "Bengaluru, India",
+    text: "Developed enterprise Java/J2EE applications for a BELL Canada telecommunications client.",
+    bullets: [
+      "Built interfaces for the Max+ module using JSP, HTML, CSS, and JavaScript.",
+      "Implemented business logic using Java, WebFlows, and Page Flows.",
+      "Supported automated builds and deployments using Ant and Jenkins.",
+      "Performed unit testing, defect fixes, code reviews, and system/UAT support.",
+    ],
   },
   {
     dates: "September 2010 – August 2012",
     role: "Senior Software Engineer",
     company: "ACI Worldwide",
-    text: "Contributed to enterprise banking and payment solutions, specializing in secure transaction processing and enterprise system integrations.",
+    year: "2010",
+    logo: "/images/logos/aci.png",
+    fit: { w: 40, h: 62 },
+    colors: ["#2E6BFF", "#0A1A4A"],
+    location: "Bengaluru, India",
+    text: "Worked on enterprise banking and enrollment applications, contributing to secure, high-performance transaction processing.",
+    bullets: [
+      "Designed and developed Java/J2EE and Spring-based components.",
+      "Built enterprise integrations using CXF Web Services.",
+      "Performed JUnit and Mockito testing.",
+      "Supported IBM WebSphere deployments and production defect resolution.",
+    ],
   },
   {
     dates: "August 2012 – January 2015",
     role: "Senior Developer",
     company: "Standard Chartered Bank",
-    text: "Developed enterprise banking and AML compliance applications, focusing on secure integrations, transaction monitoring, and regulatory reporting.",
+    year: "2012",
+    logo: "/images/logos/standard-chartered.png",
+    fit: { w: 64, h: 50 },
+    colors: ["#0BA360", "#0B3D91"],
+    location: "Singapore · On-site",
+    text: "Developed AML compliance applications supporting transaction monitoring, customer screening, and regulatory reporting.",
+    bullets: [
+      "Built Java/J2EE applications using Java 6/7, Spring Framework, and Hibernate.",
+      "Developed SOAP and REST web services.",
+      "Implemented security, auditing, logging, and access-control frameworks.",
+      "Worked with Oracle/DB2 databases and optimized high-volume transaction processing.",
+    ],
   },
   {
     dates: "March 2015 – September 2018",
     role: "Technology Lead",
     company: "Infosys",
-    text: "Led enterprise application development and technology delivery for Apple Retail initiatives, supporting a global technology ecosystem spanning 500+ stores.",
+    year: "2015",
+    logo: "/images/logos/infosys.png",
+    fit: { w: 48, h: 44 },
+    colors: ["#1AA3E8", "#062E4F"],
+    location: "United States · On-site",
+    client: "Apple",
+    text: "Led technology delivery and enterprise application development for global Apple Retail initiatives.",
+    bullets: [
+      "Architected cloud-ready Java/J2EE and Spring Boot microservices.",
+      "Supported product lookup, reservations, and appointment scheduling.",
+      "Led application modernization and relational-to-NoSQL data migration.",
+      "Improved API response times by approximately 30%.",
+      "Led engineering teams, Agile delivery, CI/CD, and DevOps practices.",
+      "Contributed to approximately 25% fewer production defects.",
+    ],
   },
   {
     dates: "December 2018 – February 2024",
     role: "Technology Lead",
     company: "Wells Fargo",
-    text: "Led commercial lending technology modernization, architecting scalable Java-based microservices and cloud-native enterprise applications to support evolving business requirements.",
+    year: "2018",
+    logo: "/images/logos/wells-fargo.png",
+    fit: { w: 30, h: 70 },
+    colors: ["#D71E28", "#5A0A10"],
+    text: "",
+    bullets: [
+      "Led commercial lending banking technology initiatives.",
+      "Modernized legacy applications into cloud-native Java microservices.",
+      "Designed distributed systems and API-first architectures.",
+      "Led engineering teams, architecture decisions, CI/CD, and DevSecOps.",
+      "Focused on scalability, security, reliability, and enterprise integration.",
+    ],
+    tech: ["Java", "Spring Boot", "Microservices", "Pivotal Cloud Foundry (PCF)", "REST APIs", "Distributed Systems", "Agile", "CI/CD", "DevSecOps"],
   },
   {
     dates: "February 2024 – Present",
     role: "Executive Director",
     company: "Wells Fargo",
-    text: "Driving enterprise technology strategy, architecture, cloud modernization, and AI transformation across mission-critical banking platforms.",
+    year: "2024",
+    logo: "/images/logos/wells-fargo.png",
+    fit: { w: 30, h: 70 },
+    colors: ["#FFCD41", "#D71E28"],
+    location: "Bengaluru, India · Hybrid",
+    text: "Technology strategy, architecture, and transformation across mission-critical banking platforms in regulated financial services.",
     focus: [
       "Enterprise Technology Transformation",
       "Generative AI & Agentic AI Initiatives",
@@ -54,221 +118,384 @@ const steps: Step[] = [
   },
 ];
 
-/* ---------- Ribbon chart geometry (viewBox 1100 x 560) ---------- */
+/* One card per company: back-to-back roles at the same company share a card (e.g. Wells Fargo). */
+type Group = { company: string; logo: string; fit: Step["fit"]; colors: Step["colors"]; year: string; dates: string; entries: Step[] };
+const groups: Group[] = steps.reduce<Group[]>((acc, s) => {
+  const last = acc[acc.length - 1];
+  if (last && last.company === s.company) {
+    last.entries.push(s);
+    last.colors = s.colors;                                   // use the latest role's colours
+    last.dates = `${last.entries[0].dates.split(" – ")[0]} – ${s.dates.split(" – ")[1]}`;
+  } else {
+    acc.push({ company: s.company, logo: s.logo, fit: s.fit, colors: s.colors, year: s.year, dates: s.dates, entries: [s] });
+  }
+  return acc;
+}, []);
 
-const VW = 1100;
-const VH = 560;
-const RIBBON_H = 10;
-const AXIS_Y = 532;
-const DRAW = 2.6; // seconds for the ribbon to draw across
+/* ---------- Tuning ---------- */
+const CARD_H = 0.3; // card height, as a share of the column height
+const GAP = 0.035; // gap between cards, as a share of the column height
+const SCROLL_PER_CARD = 55; // vh of page scrolling per card
+const BEND = 0.55; // how strongly the column bends with scroll speed (0 = never bends)
+const BEND_SPEED = 2.4; // scroll speed (px per ms) that gives the full bend
 
-// One labelled vertex per role (same order as `steps`), with small folds in between like folded paper.
-const points = [
-  { x: 262, y: 372, label: "CGI", place: "above" },
-  { x: 382, y: 330, label: "ACI Worldwide", place: "below", anchor: "start" },
-  { x: 472, y: 290, label: "Standard Chartered", place: "above" },
-  { x: 592, y: 240, label: "Infosys", place: "above" },
-  { x: 714, y: 195, label: "Wells Fargo", place: "above" },
-  { x: 956, y: 130, label: "Wells Fargo", place: "above" },
-] as { x: number; y: number; label: string; place: "above" | "below"; anchor?: "start" | "end" }[];
-const years = ["2007", "2010", "2012", "2015", "2018", "2024"];
+/* ---------- Detail window: opens when a card (or an index entry) is clicked ---------- */
+function Tags({ items }: { items: string[] }) {
+  return (
+    <ul className="mt-2 flex flex-wrap gap-1.5">
+      {items.map((t) => (
+        <li key={t} className="rounded-full border border-teal-mist px-2.5 py-1 text-[11px] text-ink/80">{t}</li>
+      ))}
+    </ul>
+  );
+}
 
-const path: [number, number][] = [
-  [262, 372], [306, 381], [382, 330], [412, 340], [472, 290], [516, 299], [592, 240], [634, 250],
-  [714, 195], [772, 176], [828, 185], [956, 130], [992, 139], [1072, 112],
-];
+function DetailWindow({ index, onClose, onGo }: { index: number; onClose: () => void; onGo: (i: number) => void }) {
+  const g = groups[index];
+  const n = groups.length;
+  const panel = useRef<HTMLDivElement>(null);
 
-const px = (v: number) => `${(v / VW) * 100}%`;
-const py = (v: number) => `${(v / VH) * 100}%`;
-const delayAt = (x: number) => 0.15 + (x / VW) * DRAW;
-
-// Rising faces catch the light, falling faces sit in shade.
-const faceFill = (y1: number, y2: number) => (y2 < y1 ? "#FFFFFF" : y2 > y1 + 4 ? "#A0A1A0" : "#ACD8D5");
-
-const band = [
-  ...path.map(([x, y]) => `${x},${y}`),
-  ...[...path].reverse().map(([x, y]) => `${x},${y + RIBBON_H}`),
-].join(" ");
-
-export default function Journey() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-120px" });
-  const [active, setActive] = useState(steps.length - 1);
-  const [paused, setPaused] = useState(false);
-
-  // After the ribbon has drawn, step through the roles; hovering a point pauses on it.
+  // keyboard: Esc closes, arrows browse; lock the page behind it
   useEffect(() => {
-    if (!inView || paused) return;
-    const t = setTimeout(() => setActive((a) => (a + 1) % steps.length), active === steps.length - 1 ? (DRAW + 3) * 1000 : 4000);
-    return () => clearTimeout(t);
-  }, [inView, paused, active]);
-
-  const cur = steps[active];
-  const show = inView ? "show" : "hidden";
+    setScrollLocked(true);
+    panel.current?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") onGo((index + 1) % n);
+      if (e.key === "ArrowLeft") onGo((index - 1 + n) % n);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [index, n, onClose, onGo]);
+  useEffect(() => () => setScrollLocked(false), []);
 
   return (
-    <section id="journey" className="border-t border-teal-mist bg-offwhite">
-      {/* ===== Desktop: ribbon chart ===== */}
-      <div className="section hidden md:block">
-        <Parallax speed={30}>
-        <div ref={ref} className="relative mx-auto aspect-[1100/560] w-full max-w-[1100px]">
-          <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full overflow-visible">
-            <defs>
-              <filter id="ribbon-shadow" x="-10%" y="-40%" width="120%" height="180%">
-                <feGaussianBlur stdDeviation="6" />
-              </filter>
-              <clipPath id="ribbon-draw">
-                <motion.rect x="0" y="0" height={VH} initial={{ width: 0 }} animate={{ width: inView ? VW : 0 }} transition={{ duration: DRAW, ease: [0.65, 0, 0.35, 1] }} />
-              </clipPath>
-            </defs>
-
-            <g clipPath="url(#ribbon-draw)">
-              {/* Black starting band, tapering into the ribbon */}
-              <polygon points="0,362 222,362 262,372 262,382 222,394 0,394" fill="#A0A1A0" filter="url(#ribbon-shadow)" transform="translate(4 14)" />
-              <polygon points="0,350 222,350 262,372 262,382 222,386 0,386" fill="#070909" />
-              <text x="14" y="365" fill="#FFFFFF" fontSize="8.5" fontWeight="600">Career path · 2007 – today</text>
-              <text x="14" y="377" fill="#A0A1A0" fontSize="7.5">Banking · Finance · Retail · Telecom</text>
-
-              {/* Cast shadow on the wall */}
-              <polygon points={band} fill="#A0A1A0" opacity="0.55" filter="url(#ribbon-shadow)" transform="translate(6 18)" />
-
-              {/* Folded ribbon faces */}
-              {path.slice(0, -1).map(([x1, y1], i) => {
-                const [x2, y2] = path[i + 1];
-                return (
-                  <polygon
-                    key={i}
-                    points={`${x1},${y1} ${x2},${y2} ${x2},${y2 + RIBBON_H} ${x1},${y1 + RIBBON_H}`}
-                    fill={faceFill(y1, y2)}
-                    stroke={faceFill(y1, y2)}
-                    strokeWidth="0.6"
-                  />
-                );
-              })}
-            </g>
-
-            {/* Points, labels and axis years */}
-            {points.map((p, i) => {
-              const isActive = i === active;
-              const above = p.place === "above";
-              return (
-                <motion.g
-                  key={i}
-                  initial="hidden"
-                  animate={show}
-                  variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, delay: delayAt(p.x) } } }}
-                  onMouseEnter={() => { setActive(i); setPaused(true); }}
-                  onMouseLeave={() => setPaused(false)}
-                  className="cursor-pointer"
-                >
-                  <circle cx={p.x} cy={above ? p.y - 9 : p.y + RIBBON_H + 9} r="14" fill="transparent" />
-                  <motion.circle
-                    cx={p.x}
-                    cy={above ? p.y - 9 : p.y + RIBBON_H + 9}
-                    animate={{ r: isActive ? 6 : 3.5, fill: isActive ? "#03A594" : "#070909" }}
-                    transition={{ duration: 0.3 }}
-                  />
-                  {isActive && (
-                    <motion.circle
-                      cx={p.x}
-                      cy={above ? p.y - 9 : p.y + RIBBON_H + 9}
-                      fill="none"
-                      stroke="#03A594"
-                      strokeWidth="1.5"
-                      initial={{ r: 6, opacity: 1 }}
-                      animate={{ r: 16, opacity: 0 }}
-                      transition={{ duration: 1.6, repeat: Infinity }}
-                    />
-                  )}
-                  <text x={p.anchor === "start" ? p.x - 10 : p.x + 10} y={above ? p.y - 38 : p.y + RIBBON_H + 42} textAnchor={p.anchor ?? "end"} fontSize="24" fontWeight="600" fill={isActive ? "#076164" : "#070909"} letterSpacing="-0.5">
-                    {p.label}
-                  </text>
-                  <text x={p.anchor === "start" ? p.x - 10 : p.x + 10} y={above ? p.y - 22 : p.y + RIBBON_H + 58} textAnchor={p.anchor ?? "end"} fontSize="11" fill="#5F6161">
-                    {steps[i].role}
-                  </text>
-                  <text x={p.x} y={AXIS_Y} textAnchor="middle" fontSize="13" fontWeight="600" fill={isActive ? "#03A594" : "#070909"}>
-                    {years[i]}
-                  </text>
-                </motion.g>
-              );
-            })}
-            <motion.text
-              x={1072}
-              y={AXIS_Y}
-              textAnchor="middle"
-              fontSize="13"
-              fontWeight="600"
-              fill="#070909"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: inView ? 1 : 0 }}
-              transition={{ delay: delayAt(1072) }}
-            >
-              Today
-            </motion.text>
-          </svg>
-
-          {/* Title block (top left) */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: inView ? 1 : 0, y: inView ? 0 : 16 }}
-            transition={{ duration: 0.8 }}
-            className="absolute left-0 grid grid-cols-2 gap-6"
-            style={{ top: py(24), width: px(430) }}
-          >
-            <div>
-              <h2 className="text-[22px] font-bold leading-tight">Professional Journey</h2>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-                A journey of nearly two decades in enterprise technology, software engineering, architecture, and digital transformation —
+    <motion.div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-offwhite/80 p-4 backdrop-blur-md sm:p-8"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.25 }}
+      onClick={onClose}
+    >
+      <motion.div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${g.company} details`}
+        tabIndex={-1}
+        data-lenis-prevent
+        onClick={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, y: 40, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 24, scale: 0.97 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="relative max-h-[88vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-surface shadow-[0_40px_120px_rgba(0,0,0,0.8)] outline-none"
+      >
+        {/* Header: logo panel + colour band (same look as the card) */}
+        <AnimatePresence mode="wait">
+          <motion.div key={index} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <div className="relative flex h-44 items-center justify-center bg-[radial-gradient(120%_100%_at_50%_0%,#FFFFFF_0%,#F1F2F6_100%)] sm:h-56">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={g.logo} alt={`${g.company} logo`} className="object-contain drop-shadow-[0_8px_14px_rgba(15,20,40,0.14)]" style={{ maxWidth: `${Math.min(70, g.fit.w * 1.1)}%`, maxHeight: `${g.fit.h}%` }} />
+              <p className="absolute left-5 top-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A8E99]">
+                {String(index + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
               </p>
             </div>
-            <div>
-              <p className="text-[22px] font-light leading-tight">Two Decades of Building. Leading. Transforming.</p>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-                driving innovation across global banking, financial services, retail, and telecommunications.
-              </p>
+            <div className="flex items-end justify-between gap-4 px-6 py-5 text-white" style={{ background: `linear-gradient(120deg, ${g.colors[1]} 0%, ${g.colors[0]} 100%)` }}>
+              <div className="min-w-0">
+                <h3 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{g.company}</h3>
+                <p className="mt-0.5 text-sm text-white/85">{g.entries.map((e) => e.role).join(" → ")}</p>
+              </div>
+              <p className="shrink-0 text-right text-xs font-semibold uppercase tracking-[0.14em] text-white/80">{g.dates}</p>
+            </div>
+
+            {/* Body: every role at this company, latest first */}
+            <div className="space-y-8 px-6 py-7 sm:px-8">
+              {[...g.entries].reverse().map((e, k) => (
+                <section key={e.dates} className={g.entries.length > 1 ? `border-l-2 pl-5 ${k === 0 ? "border-teal" : "border-teal-mist"}` : ""}>
+                  {k > 0 && <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Previous role at {g.company}</p>}
+                  <h4 className="text-xl font-semibold">{e.role}</h4>
+                  <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-teal">{e.dates}</p>
+                  {(e.location || e.client) && (
+                    <p className="mt-1 text-sm text-slate-400">
+                      {e.location}
+                      {e.location && e.client && " · "}
+                      {e.client && <>Client: <span className="text-ink/90">{e.client}</span></>}
+                    </p>
+                  )}
+                  {e.text && <p className="mt-3 leading-relaxed text-slate-500">{e.text}</p>}
+                  {e.bullets && (
+                    <ul className="mt-3 space-y-1.5 text-[15px] leading-snug text-slate-500">
+                      {e.bullets.map((t) => (
+                        <li key={t} className="relative pl-4 before:absolute before:left-0 before:top-[0.55em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-teal">{t}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {e.tech && (<><p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Key technologies</p><Tags items={e.tech} /></>)}
+                  {e.focus && (<><p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Key focus areas</p><Tags items={e.focus} /></>)}
+                </section>
+              ))}
             </div>
           </motion.div>
+        </AnimatePresence>
 
-          {/* Selected role (bottom left, under the band) */}
-          <div className="absolute left-0" style={{ top: py(412), width: px(330) }}>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: inView ? 1 : 0, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.35 }}
-              >
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-teal-deep">{cur.dates}</p>
-                <p className="mt-1 text-sm font-semibold">
-                  {cur.role} <span className="font-normal text-slate-500">· {cur.company}</span>
-                </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{cur.text}</p>
-              </motion.div>
-            </AnimatePresence>
+        {/* Footer: browse */}
+        <div className="sticky bottom-0 flex items-center justify-between border-t border-white/10 bg-surface/95 px-6 py-3 backdrop-blur">
+          <button onClick={() => onGo((index - 1 + n) % n)} className="rounded-full border border-teal-mist px-4 py-2 text-xs font-medium text-ink transition hover:border-white/40">
+            ← {groups[(index - 1 + n) % n].company}
+          </button>
+          <button onClick={() => onGo((index + 1) % n)} className="rounded-full border border-teal-mist px-4 py-2 text-xs font-medium text-ink transition hover:border-white/40">
+            {groups[(index + 1) % n].company} →
+          </button>
+        </div>
+
+        <button
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-offwhite/70 text-lg leading-none text-ink backdrop-blur transition hover:bg-offwhite"
+        >
+          ×
+        </button>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+export default function Journey() {
+  const reduce = useReducedMotion() ?? false;
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const column = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLDivElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+  const [open, setOpen] = useState<number | null>(null);
+  const activeRef = useRef(0);
+
+  // Scroll-driven, looping card column that bends with scroll speed
+  useEffect(() => {
+    const sec = section.current, col = column.current;
+    if (!sec || !col) return;
+    const n = groups.length;
+    let raf = 0, visible = false, lastOff = NaN, lastT = 0, bend = 0, bendTarget = 0;
+
+    const frame = (now: number) => {
+      raf = 0;
+      const H = col.clientHeight;
+      const ch = H * CARD_H, pitch = ch + H * GAP, L = n * pitch;
+      const r = sec.getBoundingClientRect();
+      const travel = Math.max(1, r.height - window.innerHeight);
+      const prog = Math.min(1, Math.max(0, -r.top / travel));
+      // progress 0 -> first job in the middle, 1 -> current role in the middle
+      const off = prog * (n - 1) * pitch - (H / 2 - ch / 2);
+
+      // bend follows the scroll speed, eased
+      if (!Number.isNaN(lastOff) && now > lastT) {
+        const v = (off - lastOff) / (now - lastT);
+        bendTarget = reduce ? 0 : Math.max(-1, Math.min(1, v / BEND_SPEED));
+      }
+      lastOff = off;
+      lastT = now;
+      bend += (bendTarget - bend) * 0.14;
+      bendTarget *= 0.85; // relaxes back to straight when scrolling stops
+
+      let best = 0, bestD = Infinity;
+      for (let i = 0; i < n; i++) {
+        const el = cards.current[i];
+        if (!el) continue;
+        // wrap around so the column never ends
+        let y = (((i * pitch - off) % L) + L) % L;
+        if (y > H + pitch * 0.5) y -= L;
+        const dC = Math.abs(y + ch / 2 - H / 2);
+        if (dC < bestD) { bestD = dC; best = i; }
+        // width at the card's top and bottom edge: >1 wider, <1 narrower (hourglass / barrel)
+        const w = (yy: number) => { const d = (yy - H / 2) / (H / 2); return 1 + bend * BEND * (d * d - 0.35); };
+        const wt = w(y), wb = w(y + ch), m = Math.max(wt, wb, 0.2);
+        const lt = ((1 - wt / m) / 2) * 100, lb = ((1 - wb / m) / 2) * 100;
+        el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scaleX(${m.toFixed(4)})`;
+        el.style.clipPath = `polygon(${lt.toFixed(2)}% 0, ${(100 - lt).toFixed(2)}% 0, ${(100 - lb).toFixed(2)}% 100%, ${lb.toFixed(2)}% 100%)`;
+        el.style.height = `${ch}px`;
+      }
+      if (best !== activeRef.current) { activeRef.current = best; setActive(best); }
+      if (visible) raf = requestAnimationFrame(frame);
+    };
+
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !raf) raf = requestAnimationFrame(frame);
+    });
+    io.observe(sec);
+    raf = requestAnimationFrame(frame);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [reduce]);
+
+  const cur = groups[active];
+
+  return (
+    <section
+      id="journey"
+      ref={section}
+      className="relative border-t border-teal-mist bg-offwhite md:[height:var(--journey-h)]"
+      style={{ ["--journey-h" as string]: `calc(100vh + ${(groups.length - 1) * SCROLL_PER_CARD}vh)` }}
+    >
+      {/* ===== Desktop: pinned stage ===== */}
+      <div ref={stage} className="sticky top-0 hidden h-screen overflow-hidden pt-20 md:block">
+        <div className="relative mx-auto grid h-full max-w-[1400px] grid-cols-[1.45fr_minmax(250px,28vw)_minmax(170px,0.55fr)] gap-10 px-8 pb-8 pt-6">
+          {/* Left: title, intro, current role */}
+          <div className="flex min-w-0 flex-col">
+            <p className="text-[11px] font-medium text-slate-400">Jayaprakash · Career</p>
+            <motion.h2
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-2 text-[clamp(2rem,3.3vw,3.6rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.03em]"
+            >
+              Professional
+              <br />
+              Journey
+            </motion.h2>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-500 [@media(max-height:820px)]:hidden">
+              Nearly two decades in enterprise technology, software engineering, architecture, and digital transformation, across global
+              banking, financial services, retail, and telecommunications.
+            </p>
+
+            <div className={`mt-auto pb-8 ${cur.entries.length > 1 ? "max-w-[40rem]" : cur.entries.some((e) => e.bullets) ? "max-w-[30rem]" : "max-w-sm"}`}>
+              <AnimatePresence mode="wait">
+                <motion.div key={active} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35 }}>
+                  <p className="text-lg font-semibold leading-snug">{cur.company}</p>
+                  <div className={`mt-3 grid gap-x-8 gap-y-4 ${cur.entries.length > 1 ? "grid-cols-2" : ""}`}>
+                    {[...cur.entries].reverse().map((e, k) => (
+                      <div key={e.dates} className={cur.entries.length > 1 ? `border-l pl-3 ${k === 0 ? "border-teal" : "border-teal-mist"}` : ""}>
+                        {k > 0 && <p className="mb-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Previous role at {cur.company}</p>}
+                        <p className={`font-semibold ${k === 0 ? "text-[15px]" : "text-[13px]"}`}>{e.role}</p>
+                        <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-teal">{e.dates}</p>
+                        {e.location && <p className="mt-0.5 text-[11px] text-slate-400">{e.location}</p>}
+                        {e.client && <p className="mt-1 text-[11px] text-ink/80"><span className="text-slate-400">Client:</span> {e.client}</p>}
+                        {e.text && <p className="mt-2 text-[13px] leading-relaxed text-slate-500">{e.text}</p>}
+                        {e.bullets && (
+                          <ul className="mt-2 space-y-1 text-[12px] leading-snug text-slate-500">
+                            {e.bullets.map((t) => (
+                              <li key={t} className="relative pl-3 before:absolute before:left-0 before:top-[0.55em] before:h-1 before:w-1 before:rounded-full before:bg-teal">{t}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {(e.focus ?? e.tech) && (
+                          <>
+                            {e.tech && <p className="mt-2.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Key technologies</p>}
+                            <ul className="mt-1.5 flex flex-wrap gap-1">
+                              {(e.focus ?? e.tech)!.map((f) => (
+                                <li key={f} className="rounded-full border border-teal-mist px-2 py-0.5 text-[10px] text-ink/80">{f}</li>
+                              ))}
+                            </ul>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="flex gap-12 pb-16 text-[10px] leading-relaxed">
+              <div><p className="text-slate-400">Started</p><p className="font-medium">August 2007</p></div>
+              <div><p className="text-slate-400">Today</p><p className="font-medium">Executive Director, Wells Fargo</p></div>
+            </div>
           </div>
 
-          {/* Legend (right): current focus areas */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: inView ? 1 : 0 }}
-            transition={{ delay: delayAt(1000), duration: 0.6 }}
-            className="absolute"
-            style={{ left: px(878), top: py(228), width: px(222) }}
-          >
-            <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-500">Key focus areas · 2024 – today</p>
-            <ul className="mt-2 space-y-1.5">
-              {steps[steps.length - 1].focus?.map((f) => (
-                <li key={f} className="flex items-center gap-2 text-[10px] text-slate-500">
-                  <span className="h-2 w-2 shrink-0 bg-ink" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-          </motion.div>
+          {/* Centre: the looping, bending card column */}
+          <div ref={column} className="relative h-full">
+            {groups.map((s, i) => {
+              const on = i === active;
+              return (
+                <div
+                  key={i}
+                  ref={(el) => { cards.current[i] = el; }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open ${s.company} details`}
+                  onClick={() => setOpen(i)}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(i); } }}
+                  className="group absolute inset-x-0 top-0 origin-center cursor-pointer outline-none will-change-transform focus-visible:[&>div]:ring-2 focus-visible:[&>div]:ring-teal"
+                >
+                  <div
+                    className="relative h-full w-full overflow-hidden rounded-[4px] bg-white transition-[filter] duration-500 [filter:grayscale(1)_brightness(0.55)_contrast(1.05)] group-hover:[filter:none]"
+                    style={on ? { filter: "none" } : undefined}
+                  >
+                    {/* The company logo is the card's image, on a soft white panel */}
+                    <div className="absolute inset-x-0 bottom-[30%] top-0 bg-[radial-gradient(120%_100%_at_50%_0%,#FFFFFF_0%,#F1F2F6_100%)]">
+                      <span aria-hidden className="absolute inset-0 opacity-[0.5] [background-image:radial-gradient(#D9DCE5_1px,transparent_1.2px)] [background-size:14px_14px] [mask-image:radial-gradient(70%_70%_at_50%_50%,transparent_35%,#000_100%)]" />
+                      <span aria-hidden className="absolute inset-[6px] rounded-[3px]" style={{ boxShadow: "inset 0 0 0 1px rgba(15,20,40,0.06)" }} />
+                      <div className="absolute inset-0 flex items-center justify-center pt-[4%]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={s.logo}
+                          alt={`${s.company} logo`}
+                          draggable={false}
+                          className="object-contain drop-shadow-[0_6px_10px_rgba(15,20,40,0.12)] transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                          style={{ maxWidth: `${s.fit.w}%`, maxHeight: `${s.fit.h}%` }}
+                        />
+                      </div>
+                    </div>
+                    <p className="absolute left-[5%] top-[7%] text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A8E99]">
+                      {String(i + 1).padStart(2, "0")} / {String(groups.length).padStart(2, "0")}
+                    </p>
+                    {/* hover hint */}
+                    <span className="absolute right-[4%] top-[6%] translate-y-1 rounded-full bg-[#0B0C10]/80 px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 backdrop-blur transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                      View details ↗
+                    </span>
+                    {/* Info band in the company's colours */}
+                    <div
+                      className="absolute inset-x-0 bottom-0 flex h-[30%] items-center justify-between gap-3 overflow-hidden px-[5%] text-white shadow-[0_-1px_0_rgba(255,255,255,0.25)_inset]"
+                      style={{ background: `linear-gradient(120deg, ${s.colors[1]} 0%, ${s.colors[0]} 100%)` }}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[clamp(0.95rem,1.35vw,1.35rem)] font-extrabold leading-tight tracking-tight">{s.company}</p>
+                        <p className="truncate text-[11px] font-medium text-white/80">{s.entries.map((e) => e.role).join(" → ")}</p>
+                      </div>
+                      <span className="shrink-0 text-[clamp(1.6rem,2.6vw,2.8rem)] font-extrabold leading-none tracking-[-0.04em] text-white/35">{s.year}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Right: index + preview */}
+          <div className="flex min-w-0 flex-col items-end text-right">
+            <p className="text-[11px] font-medium text-slate-400">Index</p>
+            <div className="mb-auto mt-auto flex flex-col items-end gap-4">
+              <ol className="space-y-1.5 text-[12px]">
+                {groups.map((s, i) => (
+                  <li key={i}>
+                    <button
+                      onClick={() => setOpen(i)}
+                      className={`whitespace-nowrap transition-colors duration-300 hover:text-ink ${i === active ? "font-semibold text-ink" : "text-slate-400"}`}
+                    >
+                      {s.company}
+                      <span className="ml-2 tabular-nums text-[10px] text-slate-400">{s.year}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-[3px] bg-surface">
+                <AnimatePresence>
+                  <motion.span key={active} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="absolute inset-0 flex items-center justify-center bg-white p-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={cur.logo} alt="" className="max-h-full max-w-full object-contain" />
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+            </div>
+            <p className="text-[10px] text-slate-400">2007 — Today</p>
+          </div>
         </div>
-        </Parallax>
+
       </div>
+
+      <AnimatePresence>
+        {open !== null && <DetailWindow index={open} onClose={() => setOpen(null)} onGo={setOpen} />}
+      </AnimatePresence>
 
       {/* ===== Mobile: vertical timeline ===== */}
       <div className="section md:hidden">
@@ -286,11 +513,25 @@ export default function Journey() {
               <h3 className="mt-1 text-xl font-bold">
                 {s.role} <span className="font-medium text-slate-500">· {s.company}</span>
               </h3>
-              <p className="mt-1 text-slate-500">{s.text}</p>
+              {s.location && <p className="mt-0.5 text-sm text-slate-400">{s.location}</p>}
+              {s.client && <p className="mt-1 text-sm text-ink/80"><span className="text-slate-400">Client:</span> {s.client}</p>}
+              {s.text && <p className="mt-1 text-slate-500">{s.text}</p>}
+              {s.bullets && (
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-500 marker:text-teal">
+                  {s.bullets.map((t) => <li key={t}>{t}</li>)}
+                </ul>
+              )}
+              {s.tech && (
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {s.tech.map((t) => (
+                    <li key={t} className="rounded-full border border-teal-mist px-3 py-1 text-xs text-ink/80">{t}</li>
+                  ))}
+                </ul>
+              )}
               {s.focus && (
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {s.focus.map((f) => (
-                    <li key={f} className="rounded-full border border-teal-mist bg-white px-3 py-1 text-xs font-medium text-teal-deep">
+                    <li key={f} className="rounded-full border border-teal-mist bg-surface px-3 py-1 text-xs font-medium text-teal-deep">
                       {f}
                     </li>
                   ))}

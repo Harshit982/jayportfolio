@@ -11,8 +11,11 @@ export default function Page() {
     <>
       <Navbar />
       <main>
-        <Hero />
-        <About />
+        {/* Vertical reveal: the hero stays pinned while About slides up over it like a new page */}
+        <div className="relative">
+          <Hero />
+          <About />
+        </div>
         <Expertise />
         <Journey />
         <Impact />
