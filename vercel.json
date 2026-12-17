@@ -3,6 +3,9 @@
   "framework": "nextjs",
   "installCommand": "npm install",
   "buildCommand": "npm run build",
+  "rewrites": [
+    { "source": "/portfolio/index.html", "destination": "/portfolio" }
+  ],
   "headers": [
     {
       "source": "/images/(.*)",
