@@ -198,7 +198,7 @@ function DetailWindow({ index, onClose, onGo }: { index: number; onClose: () => 
             <div className="relative flex h-44 items-center justify-center bg-[radial-gradient(120%_100%_at_50%_0%,#FFFFFF_0%,#F1F2F6_100%)] sm:h-56">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={g.logo} alt={`${g.company} logo`} className="object-contain drop-shadow-[0_8px_14px_rgba(15,20,40,0.14)]" style={{ maxWidth: `${Math.min(70, g.fit.w * 1.1)}%`, maxHeight: `${g.fit.h}%` }} />
-              <p className="absolute left-5 top-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A8E99]">
+              <p className="absolute left-5 top-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7C8AA5]">
                 {String(index + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
               </p>
             </div>
@@ -437,11 +437,11 @@ export default function Journey() {
                         />
                       </div>
                     </div>
-                    <p className="absolute left-[5%] top-[7%] text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A8E99]">
+                    <p className="absolute left-[5%] top-[7%] text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7C8AA5]">
                       {String(i + 1).padStart(2, "0")} / {String(groups.length).padStart(2, "0")}
                     </p>
                     {/* hover hint */}
-                    <span className="absolute right-[4%] top-[6%] translate-y-1 rounded-full bg-[#0B0C10]/80 px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 backdrop-blur transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                    <span className="absolute right-[4%] top-[6%] translate-y-1 rounded-full bg-[#0A0F1E]/80 px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 backdrop-blur transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
                       View details ↗
                     </span>
                     {/* Info band in the company's colours */}

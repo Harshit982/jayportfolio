@@ -69,7 +69,7 @@ function Ball({ i, rot, blur, isActive, onClick }: { i: number; rot: MotionValue
     >
       <motion.span
         style={{ filter }}
-        animate={{ scale: isActive ? 1 : 0.72, backgroundColor: isActive ? "#6F87DB" : "#26272D" }}
+        animate={{ scale: isActive ? 1 : 0.72, backgroundColor: isActive ? "#0F9D8C" : "#16233A" }}
         transition={{ duration: 0.6 }}
         className="grid h-full w-full place-items-center rounded-full text-white"
       >
@@ -185,7 +185,7 @@ export default function Expertise() {
           {/* Half ring on the right edge */}
           <div className="pointer-events-none absolute right-0 top-1/2 hidden h-[min(820px,94vh)] w-[min(820px,94vh)] -translate-y-1/2 translate-x-1/2 lg:block">
             <svg viewBox="0 0 600 600" className="absolute inset-0 h-full w-full">
-              <circle cx={C} cy={C} r={R} fill="none" stroke="#1A1B1F" strokeWidth="90" />
+              <circle cx={C} cy={C} r={R} fill="none" stroke="#131D33" strokeWidth="90" />
             </svg>
             <div className="pointer-events-auto">
               {items.map((it, i) => (
@@ -221,11 +221,7 @@ export default function Expertise() {
 
             <div className="mb-6 lg:hidden">{stats}</div>
 
-            <a href="#contact" className="mt-1 inline-block rounded bg-teal px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-offwhite transition hover:bg-teal-deep hover:text-white">
-              Let&apos;s Talk
-            </a>
-
-            <p className="mt-6 text-[11px] text-slate-400">Focus areas</p>
+            <p className="mt-2 text-[11px] text-slate-400">Focus areas</p>
             <div className="mt-1.5 max-w-xs rounded-md border border-teal-mist bg-surface p-2.5">
               <ul className="space-y-0.5">
                 {items.map((it, i) => (
@@ -326,7 +322,7 @@ const LAST = ecoCards.length - 1;
 const H_SPEED = 0.9;
 
 const FEATURED_BG =
-  "radial-gradient(85% 60% at 50% 100%, #000000 0%, transparent 80%), radial-gradient(60% 45% at 20% 15%, #6F87DB 0%, transparent 100%), linear-gradient(180deg, #3A3D48 0%, #1A1B1F 100%)";
+  "radial-gradient(85% 60% at 50% 100%, #000000 0%, transparent 80%), radial-gradient(60% 45% at 20% 15%, #14B8A6 0%, transparent 100%), linear-gradient(180deg, #1F3A5C 0%, #131D33 100%)";
 
 export function TechEcosystem() {
   const outer = useRef<HTMLElement>(null);
@@ -418,9 +414,9 @@ export function TechEcosystem() {
                   key={c.cat}
                   data-tab={ci}
                   onClick={() => goToCategory(ci)}
-                  className={`relative shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs transition-colors ${ci === cat ? "text-white" : "text-slate-500 hover:text-ink"}`}
+                  className={`relative shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs transition-colors ${ci === cat ? "text-offwhite" : "text-slate-500 hover:text-ink"}`}
                 >
-                  {ci === cat && <motion.span layoutId="eco-tab" className="absolute inset-0 rounded-lg bg-teal-deep" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
+                  {ci === cat && <motion.span layoutId="eco-tab" className="absolute inset-0 rounded-lg bg-teal" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                   <span className="relative">{c.cat}</span>
                 </button>
               ))}
@@ -502,7 +498,7 @@ export function TechEcosystem() {
           </p>
           <div className="flex gap-2">
             <button onClick={() => step(-1)} aria-label="Previous" className="grid h-9 w-9 place-items-center rounded-full border border-teal-mist text-ink transition hover:border-ink">←</button>
-            <button onClick={() => step(1)} aria-label="Next" className="grid h-9 w-9 place-items-center rounded-full bg-teal-deep text-white transition hover:bg-teal hover:text-offwhite">→</button>
+            <button onClick={() => step(1)} aria-label="Next" className="grid h-9 w-9 place-items-center rounded-full bg-teal text-offwhite transition hover:bg-teal-deep">→</button>
           </div>
         </div>
       </div>

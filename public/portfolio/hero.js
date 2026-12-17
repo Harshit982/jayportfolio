@@ -22,7 +22,8 @@
   const canvas = document.getElementById('particles');
 
   const INTRO = (word.dataset.intro || 'HELLO').toUpperCase();
-  const FINAL = (word.dataset.final || 'PORTFOLIO').toUpperCase();
+  // In data-final, a | marks a line break
+  const FINAL = (word.dataset.final || 'PORTFOLIO').replace(/\s*\|\s*/g, '\n').toUpperCase();
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]skip/.test(location.search);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,7 +45,8 @@
     const W = hero.clientWidth;
     const H = hero.clientHeight;
     const share = W < 600 ? 0.9 : 0.74;
-    const fs = Math.min((W * share) / w100 * 100, H * 0.27);
+    const lines = FINAL.split('\n').length;
+    const fs = Math.min((W * share) / w100 * 100, (H * 0.27) / Math.max(1, lines * 0.8));
     word.style.fontSize = fs.toFixed(1) + 'px';
   }
 
@@ -265,7 +267,7 @@
       const head = to.slice(0, i).join('');
       const tail = from.slice(i + 1).join('');
       if (i < to.length) {
-        word.textContent = head + GLYPHS[(Math.random() * 26) | 0] + tail;
+        word.textContent = head + (/\s/.test(to[i]) ? to[i] : GLYPHS[(Math.random() * 26) | 0]) + tail;
         await sleep(42);
         word.textContent = head + to[i] + tail;
       } else {
@@ -290,9 +292,9 @@
   const PD = window.PARTICLES;
 
   // How much of the photo's real colour shows: 0 = blue/white glitter only, 1 = full photo colour
-  const COLOR = 0.6;
+  const COLOR = 0.78;                 // most of the photo's real colour
   // Extra colour punch for the real colours (1 = as in the photo)
-  const SATURATION = 1.35;
+  const SATURATION = 1.0;
 
   // ASCII ball timeline (seconds after the big word lands)
   const T_GATHER = 1.0;      // characters start flying together
@@ -330,8 +332,8 @@
       const l = bin.charCodeAt(o + 4) / 255;
       sx[i] = x; sy[i] = y;
       const r = Math.random();
-      kind[i] = r < 0.06 ? 2 : r < 0.2 ? 1 : 0;           // 2 = blue speck, 1 = white sparkle
-      let v = 0.14 + 0.86 * Math.pow(l, 0.72);
+      kind[i] = r < 0.02 ? 2 : r < 0.07 ? 1 : 0;           // 2 = teal speck, 1 = white sparkle (fewer = a cleaner face)
+      let v = 0.10 + 0.90 * Math.pow(l, 0.8);            // bright skin, but eyes / beard / hair stay dark so features read
       if (kind[i] === 1) v = Math.min(1, v * 1.1 + 0.28);
       bright[i] = v;
 
@@ -388,8 +390,8 @@
     }
     return out;
   }
-  const LUT_TINT = lut([[0, [24, 28, 42]], [0.35, [104, 128, 206]], [0.65, [188, 202, 248]], [1, [250, 251, 255]]]);
-  const LUT_BLUE = lut([[0, [18, 30, 86]], [1, [118, 156, 255]]]);
+  const LUT_TINT = lut([[0, [14, 28, 44]], [0.35, [36, 150, 142]], [0.65, [128, 226, 214]], [1, [244, 255, 252]]]);
+  const LUT_BLUE = lut([[0, [8, 56, 70]], [1, [64, 224, 200]]]);
 
   function layoutParticles() {
     if (!N) return;
@@ -399,7 +401,8 @@
     const sr = stage.getBoundingClientRect();
     const wordBottom = sr.top - hr.top + word.offsetHeight;
     let Hp = Math.min(H * 0.76, W * (W < 600 ? 1.3 : 1.05));
-    const bottom = Math.min(H, wordBottom + H * 0.05);
+    const wordTop = sr.top - hr.top;
+    const bottom = Math.min(H, wordTop + (wordBottom - wordTop) * 0.62);   // shoulders behind the text, face clear above it
     let top = bottom - Hp;
     if (top < 60) { Hp = bottom - 60; top = 60; }
     const left = W / 2 - Hp * 0.49;
@@ -412,7 +415,7 @@
     buf = new Uint32Array(img.data.buffer);
     scale = Hp * dpr;
     off = pad * dpr;
-    const psz = Math.max(1, 1.3 * dpr * Math.sqrt(Hp / 540));
+    const psz = Math.max(1, 1.05 * dpr * Math.sqrt(Hp / 540));
     const base = Math.floor(psz), frac = psz - base;
     for (let i = 0; i < N; i++) size[i] = base + (sizeR[i] < frac ? 1 : 0);
     layoutAscii(W, H, left, top, Hp);
@@ -538,7 +541,7 @@
       const Y = Y1 + (PORT.top + sy[j] * PORT.Hp + dy[j] - Y1) * L;
 
       // Same brightness/twinkle as the portrait pixel it becomes; the back of the ball is dimmer
-      const tw = CALM ? 1 : 0.7 + 0.3 * Math.sin(t * spd[j] + ph[j]);
+      const tw = CALM ? 1 : 0.88 + 0.12 * Math.sin(t * spd[j] + ph[j]);
       const pixA = ((50 + 205 * bright[j] * tw) / 255) * fade[j];
       const scatterA = 0.45 * (0.75 + 0.25 * Math.sin(t * 4 + gph[i] * 3));
       const ballA = Math.max(pixA, 0.75) * (0.3 + 0.7 * depth);
@@ -617,7 +620,7 @@
       const X = (hx + ddx) | 0, Y = (hy + ddy) | 0;
       if (X < 0 || Y < 0 || X + s > BW || Y + s > BH) continue;
 
-      const tw = CALM ? 1 : 0.7 + 0.3 * Math.sin(t * spd[i] + ph[i]);
+      const tw = CALM ? 1 : 0.88 + 0.12 * Math.sin(t * spd[i] + ph[i]);
       const v = bright[i] * tw;
       const appear = p < 0.6 ? p / 0.6 : 1;
       const a = ((50 + 205 * v) * appear * fade[i]) | 0;

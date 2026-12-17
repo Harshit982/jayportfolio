@@ -3,15 +3,15 @@ import type { Config } from "tailwindcss";
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
-    // Dark theme taken from the hero: near-black page, silver text, soft periwinkle accent.
+    // Dark navy theme with a mint-teal accent.
     colors: {
       transparent: "transparent",
       white: "#FFFFFF",
-      offwhite: "#050506",   // page background
-      surface: "#111113",    // cards, panels, inputs
-      ink: "#E9EBF0",       // main text
-      teal: { DEFAULT: "#9DB1F3", deep: "#6F87DB", mist: "#2A2C33" },
-      slate: { 500: "#A7ABB5", 400: "#7B7F8A" },
+      offwhite: "#0A0F1E",   // page background (deep navy)
+      surface: "#0F1729",    // cards, panels, inputs
+      ink: "#F4F7FB",       // main text
+      teal: { DEFAULT: "#2DD4BF", deep: "#14B8A6", mist: "#1B2A42" },
+      slate: { 500: "#98A5BA", 400: "#667791" },
     },
     extend: {
       fontFamily: {

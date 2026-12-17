@@ -75,7 +75,7 @@ const polaroidIn: Variants = {
 
 const facts = [
   { k: "Name", v: "Jayaprakash" },
-  { k: "Role", v: "Technology Leader" },
+  { k: "Role", v: "Zensia Advisory" },
   { k: "Location", v: "India" },
 ];
 
@@ -123,7 +123,7 @@ export default function About() {
       >
         {/* Small label */}
         <motion.p variants={fadeUp} className="text-xs font-semibold uppercase tracking-[0.2em] text-teal lg:col-span-2 lg:pt-3">
-          (About me)
+          (Zensia Advisory)
         </motion.p>
 
         {/* Headline + story */}
@@ -163,8 +163,8 @@ export default function About() {
           >
             <div className="relative aspect-square overflow-hidden bg-surface">
               <Image src="/images/jayaprakash.jpg" alt="Jayaprakash" fill sizes="300px" className="object-cover grayscale contrast-125" />
-              {/* duotone tint in the site's accent */}
-              <div aria-hidden className="absolute inset-0 bg-teal mix-blend-multiply opacity-60" />
+              {/* blue duotone tint */}
+              <div aria-hidden className="absolute inset-0 bg-[#9DB1F3] mix-blend-multiply opacity-60" />
             </div>
           </motion.figure>
 
