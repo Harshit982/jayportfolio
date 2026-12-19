@@ -124,7 +124,7 @@ export default function About() {
         initial="hidden"
         whileInView="show"
         viewport={viewport}
-        className="mx-auto grid max-w-6xl gap-10 px-6 pb-24 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-8"
+        className="mx-auto grid max-w-6xl gap-10 px-6 pb-10 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-8 lg:pb-24"
       >
         {/* Small label */}
         <motion.p variants={fadeUp} className="text-xs font-semibold uppercase tracking-[0.2em] text-teal lg:col-span-2 lg:pt-3">
@@ -190,10 +190,10 @@ export default function About() {
         initial="hidden"
         whileInView="show"
         viewport={viewport}
-        className="relative z-10 mx-4 mt-2 grid max-w-6xl grid-cols-2 gap-x-3 gap-y-6 rounded-[2rem] border border-teal-mist bg-surface px-4 py-6 sm:mx-6 sm:px-10 md:-mt-10 lg:mx-auto lg:grid-cols-4 lg:rounded-full"
+        className="relative z-10 mx-4 mt-2 grid max-w-6xl grid-cols-2 gap-x-3 gap-y-7 rounded-[2rem] border border-teal-mist bg-surface px-3 py-7 max-lg:mb-10 sm:mx-6 sm:gap-y-6 sm:px-10 sm:py-6 md:-mt-10 lg:mx-auto lg:grid-cols-4 lg:rounded-full"
       >
         {stats.map((s, i) => (
-          <motion.div key={s.v} variants={fadeUp} custom={i} className={`flex items-center gap-4 lg:px-6 ${i > 0 ? "lg:border-l lg:border-slate-400" : ""}`}>
+          <motion.div key={s.v} variants={fadeUp} custom={i} className={`flex flex-col items-center gap-3 text-center sm:flex-row sm:gap-4 sm:text-left lg:px-6 ${i > 0 ? "lg:border-l lg:border-slate-400" : ""}`}>
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-teal-mist bg-offwhite">{s.i}</span>
             <div>
               <Counter c={s.count} />

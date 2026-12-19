@@ -129,7 +129,7 @@ export default function Expertise() {
   // Finished at 0.88, so a menu click (which stops just below the navbar) lands on the settled section.
   const reduce = useReducedMotion();
   const { scrollYProgress: enter } = useScroll({ target: sec, offset: ["start end", "start start"] });
-  const textY = useTransform(enter, [0.2, 0.88], [reduce ? 0 : 110, 0]);
+  const textY = useTransform(enter, [0.2, 0.88], [reduce || !desktop ? 0 : 110, 0]); // no offset on phones: it left a gap
   const enterOpacity = useTransform(enter, [0.2, 0.8], [reduce ? 1 : 0, 1]);
   const ringX = useTransform(enter, [0.1, 0.88], [reduce ? "0%" : "32%", "0%"]);
   useMotionValueEvent(enter, "change", (e) => {
@@ -212,7 +212,7 @@ export default function Expertise() {
           </div>
         </motion.div>
 
-        <div className="relative z-10 mx-auto flex max-w-6xl items-center px-6 py-14 lg:h-full lg:pt-20">
+        <div className="relative z-10 mx-auto flex max-w-6xl items-center px-6 pb-14 pt-10 lg:h-full lg:py-14 lg:pt-20">
           <motion.div style={{ y: textY, opacity: enterOpacity }} className="max-w-[520px]">
             <motion.span variants={fadeUp} initial="hidden" whileInView="show" viewport={viewport} className="inline-block rounded bg-teal-mist px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-teal-deep">
               Expertise · 0{active + 1} / 0{n}
