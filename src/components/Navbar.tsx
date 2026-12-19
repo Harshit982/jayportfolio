@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type MouseEvent } from "react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
-import { scrollToSection, setScrollLocked, useSmoothScroll } from "@/lib/animations";
+import { scrollToSection, useSmoothScroll } from "@/lib/animations";
 
 const links = [
   { id: "home", label: "Home" },
@@ -43,26 +43,28 @@ export default function Navbar() {
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 24));
 
-  // Lock the page while the mobile menu is open; close it with Escape or when the screen gets wide.
+  // Close the phone menu with Escape, by scrolling, or when the screen gets wide.
   useEffect(() => {
-    setScrollLocked(open);
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const close = () => setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     const mq = window.matchMedia("(min-width: 1024px)");
-    const onWide = () => mq.matches && setOpen(false);
+    const onWide = () => mq.matches && close();
+    const start = window.scrollY;
+    const onScroll = () => Math.abs(window.scrollY - start) > 40 && close();
     window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, { passive: true });
     mq.addEventListener("change", onWide);
     return () => {
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll);
       mq.removeEventListener("change", onWide);
     };
   }, [open]);
-  useEffect(() => () => setScrollLocked(false), []);
 
   const go = (id: string) => (e: MouseEvent) => {
     e.preventDefault();
     setOpen(false);
-    setScrollLocked(false);
     scrollToSection(id);
   };
 
@@ -129,92 +131,50 @@ export default function Navbar() {
         </nav>
       </motion.header>
 
-      {/* Mobile / tablet menu */}
+      {/* Mobile / tablet menu: a compact panel under the orb */}
       <AnimatePresence>
         {open && (
-          <motion.div
-            id="mobile-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu"
-            initial={{ clipPath: "inset(0 0 100% 0)" }}
-            animate={{ clipPath: "inset(0 0 0% 0)", transition: { duration: 0.6, ease: [0.76, 0, 0.24, 1] } }}
-            exit={{ clipPath: "inset(0 0 100% 0)", transition: { duration: 0.45, ease: [0.76, 0, 0.24, 1], delay: 0.1 } }}
-            className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-offwhite px-6 pb-8 pt-24 lg:hidden"
-          >
-            {/* Atmosphere: mint + violet glows and a faint dot grid */}
-            <div aria-hidden className="pointer-events-none absolute inset-0">
-              <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-teal/25 blur-3xl" />
-              <div className="absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-[#6D4AFF]/25 blur-3xl" />
-              <div className="absolute right-[-20%] top-[28%] h-64 w-64 rounded-full bg-[#2563EB]/15 blur-3xl" />
-              <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(rgba(148,163,184,0.35)_1px,transparent_1.2px)] [background-size:22px_22px] [mask-image:radial-gradient(75%_60%_at_50%_45%,#000,transparent)]" />
-            </div>
-
-            <motion.p
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0, transition: { delay: 0.25, duration: 0.5 } }}
-              exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              className="relative text-[10px] font-semibold uppercase tracking-[0.32em] text-teal"
+          <>
+            <motion.button
+              type="button"
+              aria-label="Close menu"
+              tabIndex={-1}
+              onClick={() => setOpen(false)}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-40 bg-offwhite/60 backdrop-blur-[2px] lg:hidden"
+            />
+            <motion.nav
+              id="mobile-menu"
+              aria-label="Mobile"
+              initial={{ opacity: 0, scale: 0.85, y: -12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed right-4 top-[84px] z-50 w-60 origin-top-right rounded-2xl border border-white/10 bg-surface/95 p-2 shadow-[0_24px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(45,212,191,0.12)] backdrop-blur-xl lg:hidden"
             >
-              Menu
-            </motion.p>
-
-            <nav aria-label="Mobile" className="relative mt-5 flex-1">
               <ul>
                 {links.map((l, i) => {
                   const on = active === l.id;
                   return (
-                    <li key={l.id} className="overflow-hidden">
-                      <motion.a
+                    <li key={l.id}>
+                      <a
                         href={`#${l.id}`}
                         onClick={go(l.id)}
                         aria-current={on ? "page" : undefined}
-                        initial={{ y: "110%", opacity: 0 }}
-                        animate={{ y: 0, opacity: 1, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.22 + i * 0.06 } }}
-                        exit={{ y: "110%", opacity: 0, transition: { duration: 0.25 } }}
-                        className={`group relative flex items-center gap-4 rounded-2xl px-3 py-3.5 transition-colors active:bg-white/5 ${on ? "bg-gradient-to-r from-teal/[0.14] via-teal/[0.05] to-transparent" : ""}`}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors active:bg-white/10 ${on ? "bg-teal/[0.14] text-teal" : "text-ink"}`}
                       >
-                        <span
-                          className={`font-mono text-[11px] tabular-nums transition-colors ${on ? "text-teal" : "text-slate-400"}`}
-                        >
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
-                        <span
-                          className={`text-[2rem] font-semibold leading-none tracking-tight sm:text-4xl ${on ? "bg-gradient-to-r from-teal to-white bg-clip-text text-transparent" : "text-ink/90"}`}
-                        >
-                          {l.label}
-                        </span>
-                        <span className="ml-auto flex items-center">
-                          {on ? (
-                            <span className="h-2 w-2 rounded-full bg-teal shadow-[0_0_14px_3px_rgba(45,212,191,0.7)]" />
-                          ) : (
-                            <svg viewBox="0 0 24 24" className="h-4 w-4 -translate-x-1 text-slate-400 opacity-0 transition group-active:translate-x-0 group-active:opacity-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M5 12h14M13 6l6 6-6 6" />
-                            </svg>
-                          )}
-                        </span>
-                      </motion.a>
-                      <span aria-hidden className="mx-3 block h-px bg-gradient-to-r from-white/10 via-white/5 to-transparent" />
+                        <span className={`font-mono text-[10px] ${on ? "text-teal" : "text-slate-400"}`}>{String(i + 1).padStart(2, "0")}</span>
+                        {l.label}
+                        {on && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-teal shadow-[0_0_10px_2px_rgba(45,212,191,0.7)]" />}
+                      </a>
                     </li>
                   );
                 })}
               </ul>
-            </nav>
-
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0, transition: { delay: 0.6, duration: 0.6 } }}
-              exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              className="relative flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur-md"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/zensia-icon.png" alt="" width={256} height={256} className="h-11 w-11 rounded-[22%] shadow-[0_0_20px_rgba(45,212,191,0.35)]" />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold leading-tight">Jayaprakash Mahankali</p>
-                <p className="mt-0.5 truncate text-[11px] text-slate-500">Zensia Advisory Council Member</p>
-              </div>
-            </motion.div>
-          </motion.div>
+            </motion.nav>
+          </>
         )}
       </AnimatePresence>
     </>

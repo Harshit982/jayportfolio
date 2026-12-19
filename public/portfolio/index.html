@@ -18,7 +18,7 @@
   <!--
     EDIT HERE
     - data-intro : the name that tumbles in before turning into the big word
-    - data-final : the big word that stays on screen
+    - data-final : the big word that stays on screen (| = line break); data-final-phone = same, for phones
     - .brand     : your name in the top-left corner
     - .role      : the line under the big word
   -->
@@ -56,9 +56,9 @@
     <canvas id="particles" aria-hidden="true"></canvas>
 
     <div class="stage">
-      <h1 id="word" data-intro="JAYPRAKASH" data-final="Zensia Advisory|Council Member">Zensia Advisory Council Member</h1>
+      <h1 id="word" data-intro="JAYPRAKASH" data-final="Zensia Advisory|Council Member" data-final-phone="Zensia|Advisory|Council Member">Zensia Advisory Council Member</h1>
       <div class="meta">
-        <p class="role"><b>React Native</b> <i>Developer</i></p>
+        <p class="role"><b>Executive Director</b> <span class="bar">|</span> <i>Technology</i></p>
         <div class="actions">
           <a class="round" href="#about" aria-label="Scroll down">
             <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>

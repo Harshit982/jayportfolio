@@ -211,16 +211,27 @@ export default function Impact() {
 
         </Parallax>
 
-        {/* Mobile / tablet layout */}
-        <div className="mt-10 lg:hidden">
-          <div className="grid gap-10 sm:grid-cols-2">
-            {stats.map((s) => (
-              <StatBlock key={s.tag} s={s} />
+        {/* Mobile / tablet layout: the four metrics as a 2x2 grid of cards */}
+        <div className="mt-8 lg:hidden">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            {stats.map((m) => (
+              <div key={m.tag} className="flex flex-col rounded-2xl border border-teal-mist bg-surface p-4 sm:p-5">
+                <p className="whitespace-nowrap text-[clamp(1.6rem,8vw,2.75rem)] font-semibold leading-none tracking-tight text-teal tabular-nums">
+                  <Counter s={m} />
+                </p>
+                <p className="mt-3 text-xs leading-snug text-ink/90 sm:text-sm">{m.text}</p>
+                <span className="mt-auto pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">{m.tag}</span>
+              </div>
             ))}
           </div>
-          <div className="mt-10 grid gap-3 rounded-[2rem] bg-teal p-4 sm:grid-cols-2">
-            {pillars.map((p) => (
-              <PillarCard key={p.title[0]} p={p} />
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4">
+            {pillars.map((q) => (
+              <div key={q.title[0]} className="flex items-center gap-2.5 rounded-2xl border border-teal-mist bg-surface p-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal text-offwhite">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4">{q.icon}</svg>
+                </span>
+                <p className="text-xs font-medium leading-tight">{q.title.join(" ")}</p>
+              </div>
             ))}
           </div>
         </div>

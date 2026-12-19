@@ -23,7 +23,22 @@
 
   const INTRO = (word.dataset.intro || 'HELLO').toUpperCase();
   // In data-final, a | marks a line break
-  const FINAL = (word.dataset.final || 'PORTFOLIO').replace(/\s*\|\s*/g, '\n').toUpperCase();
+  const PHONE = matchMedia('(max-width: 599px)');   // phone layout, matches the phone block in hero.css
+  const toLines = (t) => t.replace(/\s*\|\s*/g, '\n').toUpperCase();
+  const finalText = () => toLines((PHONE.matches && word.dataset.finalPhone) || word.dataset.final || 'PORTFOLIO');
+  let FINAL = finalText();
+
+  // Writes the big word. On phones every line is its own block: the last line is smaller and silver.
+  function setWord(text) {
+    if (!PHONE.matches) { word.textContent = text; return; }
+    word.replaceChildren(...text.split('\n').map((line, i) => {
+      const el = document.createElement('span');
+      el.className = i === FINAL.split('\n').length - 1 ? 'ln last' : 'ln';
+      el.textContent = line || '\u00a0';
+      return el;
+    }));
+    if (phase === 'intro' && !CALM) word.style.transform = centerTransform();   // stay centred while lines are added
+  }
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]skip/.test(location.search);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,17 +49,24 @@
   /* ---------------- Big word sizing ---------------- */
 
   function fitWord() {
+    FINAL = finalText();
     const probe = document.createElement('span');
     probe.style.cssText =
       'position:absolute;left:-9999px;top:0;white-space:pre;font-weight:800;font-size:100px;' +
       'letter-spacing:-0.035em;font-kerning:none;font-family:' + getComputedStyle(word).fontFamily;
-    probe.textContent = FINAL;
+    const phone = PHONE.matches;
+    probe.textContent = phone ? FINAL.split('\n').pop() : FINAL;   // phones: the last line spans the full width
     document.body.appendChild(probe);
     const w100 = probe.getBoundingClientRect().width;
     probe.remove();
     const W = hero.clientWidth;
     const H = hero.clientHeight;
-    const share = W < 600 ? 0.9 : 0.74;
+    if (phone) {
+      const last = Math.min((W * 0.905) / w100 * 100, H * 0.1);
+      word.style.fontSize = (last / 0.78).toFixed(1) + 'px';        // .last is 0.78em in hero.css
+      return;
+    }
+    const share = 0.74;
     const lines = FINAL.split('\n').length;
     const fs = Math.min((W * share) / w100 * 100, (H * 0.27) / Math.max(1, lines * 0.8));
     word.style.fontSize = fs.toFixed(1) + 'px';
@@ -100,7 +122,7 @@
     const flash = pv.querySelector('.flash');
 
     word.style.transform = 'none';
-    introScale = Math.min(1, (hero.clientWidth * 0.92) / word.offsetWidth);
+    introScale = Math.min(1, (hero.clientWidth * (PHONE.matches ? 0.886 : 0.92)) / Math.max(word.offsetWidth, word.scrollWidth));
     word.style.transform = centerTransform();
 
     els.forEach((e, i) => { if (i !== pivot) e.style.opacity = '0'; });
@@ -225,7 +247,7 @@
     await at(lastEnd + 170);
     await dot.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(.25em) scale(.3)' }],
       { duration: 150, easing: 'ease-in', fill: 'forwards' }).finished;
-    word.textContent = INTRO;
+    setWord(INTRO);
     word.classList.add('grad');
     await scramble(Array.from(INTRO), Array.from(FINAL));
 
@@ -267,15 +289,15 @@
       const head = to.slice(0, i).join('');
       const tail = from.slice(i + 1).join('');
       if (i < to.length) {
-        word.textContent = head + (/\s/.test(to[i]) ? to[i] : GLYPHS[(Math.random() * 26) | 0]) + tail;
+        setWord(head + (/\s/.test(to[i]) ? to[i] : GLYPHS[(Math.random() * 26) | 0]) + tail);
         await sleep(20);
-        word.textContent = head + to[i] + tail;
+        setWord(head + to[i] + tail);
       } else {
-        word.textContent = to.join('') + tail;
+        setWord(to.join('') + tail);
       }
       await sleep(24);
     }
-    word.textContent = to.join('');
+    setWord(to.join(''));
   }
 
   function revealMeta() {
@@ -405,6 +427,13 @@
     const bottom = Math.min(H, wordTop + (wordBottom - wordTop) * 0.62);   // shoulders behind the text, face clear above it
     let top = bottom - Hp;
     if (top < 60) { Hp = bottom - 60; top = 60; }
+    if (PHONE.matches) {                              // phones: whole portrait in the free space above the text
+      // (use the finished text's height: during the intro the word is still a single line)
+      const textH = parseFloat(word.style.fontSize) * 1.05 * (FINAL.split('\n').length - 1 + 0.78);
+      const textTop = sr.bottom - hr.top - textH;
+      Hp = Math.min(textTop * 0.63, W * 0.8);
+      top = (textTop - Hp) * 0.69;
+    }
     const left = W / 2 - Hp * 0.49;
     const pad = 80;
     const cw = Hp + pad * 2;
@@ -666,6 +695,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       fitWord();
+      if (phase === 'done') setWord(FINAL);
       if (phase === 'intro' && root.classList.contains('ready')) word.style.transform = centerTransform();
       layoutParticles();
     }, 120);
@@ -759,7 +789,7 @@
     layoutParticles();
     if (CALM) {
       word.classList.add('grad');
-      word.textContent = FINAL;
+      setWord(FINAL);
       root.classList.add('ready');
       meta.style.opacity = nav.style.opacity = '1';
       phase = 'done';

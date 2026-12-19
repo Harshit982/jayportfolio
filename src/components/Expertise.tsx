@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { fadeUp, revealWord, smoothScrollTo, viewport } from "@/lib/animations";
 
 const items = [
@@ -125,6 +125,18 @@ export default function Expertise() {
     setActive((cur) => (cur === a ? cur : a));
   });
 
+  // Arriving from About: the text glides up and the ring rolls in from the right.
+  // Finished at 0.88, so a menu click (which stops just below the navbar) lands on the settled section.
+  const reduce = useReducedMotion();
+  const { scrollYProgress: enter } = useScroll({ target: sec, offset: ["start end", "start start"] });
+  const textY = useTransform(enter, [0.2, 0.88], [reduce ? 0 : 110, 0]);
+  const enterOpacity = useTransform(enter, [0.2, 0.8], [reduce ? 1 : 0, 1]);
+  const ringX = useTransform(enter, [0.1, 0.88], [reduce ? "0%" : "32%", "0%"]);
+  useMotionValueEvent(enter, "change", (e) => {
+    if (!desktop || reduce || scrollYProgress.get() > 0) return;
+    rot.set(Math.max(0, 1 - e / 0.88) * 80);
+  });
+
   // Phones/tablets (no ring): keep the gentle auto-rotation of the text
   const [step, setStep] = useState(0);
   useEffect(() => {
@@ -176,12 +188,14 @@ export default function Expertise() {
     <section
       id="expertise"
       ref={sec}
-      className="relative border-t border-teal-mist bg-offwhite max-lg:overflow-hidden lg:[height:var(--expertise-h)]"
+      className="relative overflow-x-clip bg-offwhite lg:[height:var(--expertise-h)]"
       style={{ ["--expertise-h" as string]: `calc(100vh + ${(n - 1) * SCROLL_PER_ITEM}vh)` }}
     >
+      {/* Soft mint glow across the join with About, instead of a hard line */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-56 z-20 h-[28rem] bg-[radial-gradient(50%_50%_at_50%_50%,rgba(45,212,191,0.10),rgba(45,212,191,0.035)_50%,transparent)]" />
       {/* Pinned stage (desktop): stays on screen while the scroll turns the ring */}
       <div className="relative lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
-        <div className="pointer-events-none absolute inset-0">
+        <motion.div style={{ x: ringX, opacity: enterOpacity }} className="pointer-events-none absolute inset-0">
           {/* Half ring on the right edge */}
           <div className="pointer-events-none absolute right-0 top-1/2 hidden h-[min(820px,94vh)] w-[min(820px,94vh)] -translate-y-1/2 translate-x-1/2 lg:block">
             <svg viewBox="0 0 600 600" className="absolute inset-0 h-full w-full">
@@ -196,10 +210,10 @@ export default function Expertise() {
             {/* Keywords inside the ring's hollow, placed relative to the ring so they clear the active ball at any size */}
             <div className="absolute left-[22%] top-1/2 z-20 w-[27%] -translate-y-1/2">{stats}</div>
           </div>
-        </div>
+        </motion.div>
 
         <div className="relative z-10 mx-auto flex max-w-6xl items-center px-6 py-14 lg:h-full lg:pt-20">
-          <div className="max-w-[520px]">
+          <motion.div style={{ y: textY, opacity: enterOpacity }} className="max-w-[520px]">
             <motion.span variants={fadeUp} initial="hidden" whileInView="show" viewport={viewport} className="inline-block rounded bg-teal-mist px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-teal-deep">
               Expertise · 0{active + 1} / 0{n}
             </motion.span>
@@ -240,7 +254,7 @@ export default function Expertise() {
 
             {/* scroll cue (desktop) */}
             <p className="mt-5 hidden text-[10px] uppercase tracking-[0.18em] text-slate-400 lg:block">Scroll to turn ↓</p>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

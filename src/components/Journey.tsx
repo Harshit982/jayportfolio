@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { fadeUp, setScrollLocked, stagger, viewport } from "@/lib/animations";
+import { setScrollLocked } from "@/lib/animations";
 
 type Step = { dates: string; role: string; company: string; text: string; location?: string; client?: string; bullets?: string[]; tech?: string[]; focus?: string[]; year: string; logo: string; fit: { w: number; h: number }; colors: [string, string] };
 
@@ -262,6 +262,65 @@ function DetailWindow({ index, onClose, onGo }: { index: number; onClose: () => 
   );
 }
 
+/* ---------- Phones & tablets: compact vertical timeline, tap a card for the details ---------- */
+function MobileTimeline() {
+  const [shown, setShown] = useState<number | null>(null);
+  return (
+    <div className="mx-auto w-full max-w-2xl px-5 py-16 sm:px-6 lg:hidden">
+      <p className="eyebrow">Career</p>
+      <h2 className="mt-3 text-4xl font-extrabold tracking-tight">Professional Journey</h2>
+      <p className="mt-3 text-sm leading-relaxed text-slate-500">
+        Nearly two decades across banking, financial services, retail, and telecommunications.
+      </p>
+
+      <ol className="relative mt-8 space-y-4 before:absolute before:bottom-6 before:left-[7px] before:top-6 before:w-px before:bg-gradient-to-b before:from-teal before:to-teal-mist">
+        {steps.map((s, i) => {
+          const isOpen = shown === i;
+          return (
+            <motion.li key={s.dates} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -8% 0px" }} transition={{ duration: 0.5 }} className="relative pl-7">
+              <span aria-hidden className={`absolute left-0 top-7 h-[15px] w-[15px] rounded-full border-4 border-offwhite ${isOpen ? "bg-teal shadow-[0_0_12px_2px_rgba(45,212,191,0.6)]" : "bg-teal-deep"}`} />
+              <div className={`rounded-2xl border bg-surface transition-colors ${isOpen ? "border-teal" : "border-teal-mist"}`}>
+                <button type="button" onClick={() => setShown(isOpen ? null : i)} aria-expanded={isOpen} className="flex w-full items-center gap-3 p-4 text-left">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={s.logo} alt="" className="max-h-full max-w-full object-contain" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold leading-tight">{s.role}</span>
+                    <span className="block text-xs text-slate-500">{s.company}</span>
+                    <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.1em] text-teal">{s.dates}</span>
+                  </span>
+                  <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden">
+                      <div className="border-t border-teal-mist px-4 py-4 text-[13px] leading-relaxed text-slate-500">
+                        {s.location && <p className="text-xs text-slate-400">{s.location}</p>}
+                        {s.client && <p className="mt-0.5 text-xs text-ink/80">Client: {s.client}</p>}
+                        {s.text && <p className="mt-2">{s.text}</p>}
+                        {s.bullets && (
+                          <ul className="mt-2 list-disc space-y-1 pl-4 marker:text-teal">
+                            {s.bullets.map((t) => <li key={t}>{t}</li>)}
+                          </ul>
+                        )}
+                        {s.tech && <Tags items={s.tech} />}
+                        {s.focus && <Tags items={s.focus} />}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 export default function Journey() {
   const reduce = useReducedMotion() ?? false;
   const section = useRef<HTMLElement>(null);
@@ -335,11 +394,11 @@ export default function Journey() {
     <section
       id="journey"
       ref={section}
-      className="relative border-t border-teal-mist bg-offwhite md:[height:var(--journey-h)]"
+      className="relative border-t border-teal-mist bg-offwhite lg:[height:var(--journey-h)]"
       style={{ ["--journey-h" as string]: `calc(100vh + ${(groups.length - 1) * SCROLL_PER_CARD}vh)` }}
     >
       {/* ===== Desktop: pinned stage ===== */}
-      <div ref={stage} className="sticky top-0 hidden h-screen overflow-hidden pt-20 md:block">
+      <div ref={stage} className="sticky top-0 hidden h-screen overflow-hidden pt-20 lg:block">
         <div className="relative mx-auto grid h-full max-w-[1400px] grid-cols-[1.45fr_minmax(250px,28vw)_minmax(170px,0.55fr)] gap-10 px-8 pb-8 pt-6">
           {/* Left: title, intro, current role */}
           <div className="flex min-w-0 flex-col">
@@ -497,50 +556,8 @@ export default function Journey() {
         {open !== null && <DetailWindow index={open} onClose={() => setOpen(null)} onGo={setOpen} />}
       </AnimatePresence>
 
-      {/* ===== Mobile: vertical timeline ===== */}
-      <div className="section md:hidden">
-        <p className="eyebrow">Professional Journey</p>
-        <h2 className="mt-3 text-4xl font-extrabold">Two Decades of Building. Leading. Transforming.</h2>
-        <p className="mt-5 text-lg leading-relaxed text-slate-500">
-          A journey of nearly two decades in enterprise technology, software engineering, architecture, and digital
-          transformation — driving innovation across global banking, financial services, retail, and telecommunications.
-        </p>
-        <motion.ol variants={stagger} initial="hidden" whileInView="show" viewport={viewport} className="mt-14 border-l-2 border-teal-mist">
-          {steps.map((s, i) => (
-            <motion.li key={s.dates} variants={fadeUp} custom={i} className="relative pb-12 pl-8 last:pb-0">
-              <span className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full border-4 border-offwhite bg-teal" />
-              <span className="text-sm font-bold text-teal-deep">{s.dates}</span>
-              <h3 className="mt-1 text-xl font-bold">
-                {s.role} <span className="font-medium text-slate-500">· {s.company}</span>
-              </h3>
-              {s.location && <p className="mt-0.5 text-sm text-slate-400">{s.location}</p>}
-              {s.client && <p className="mt-1 text-sm text-ink/80"><span className="text-slate-400">Client:</span> {s.client}</p>}
-              {s.text && <p className="mt-1 text-slate-500">{s.text}</p>}
-              {s.bullets && (
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-500 marker:text-teal">
-                  {s.bullets.map((t) => <li key={t}>{t}</li>)}
-                </ul>
-              )}
-              {s.tech && (
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {s.tech.map((t) => (
-                    <li key={t} className="rounded-full border border-teal-mist px-3 py-1 text-xs text-ink/80">{t}</li>
-                  ))}
-                </ul>
-              )}
-              {s.focus && (
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {s.focus.map((f) => (
-                    <li key={f} className="rounded-full border border-teal-mist bg-surface px-3 py-1 text-xs font-medium text-teal-deep">
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </motion.li>
-          ))}
-        </motion.ol>
-      </div>
+      {/* ===== Phones & tablets: vertical timeline ===== */}
+      <MobileTimeline />
     </section>
   );
 }

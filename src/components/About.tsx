@@ -86,13 +86,18 @@ export default function About() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const wordY = useTransform(scrollYProgress, [0, 0.45], reduce ? [0, 0] : [70, -50]);
   const photoY = useTransform(scrollYProgress, [0.1, 0.8], reduce ? [0, 0] : [60, -60]);
+  // Leaving (0 = bottom edge reaches the bottom of the screen -> 1 = gone): ease back and fade while Expertise comes in
+  const { scrollYProgress: leave } = useScroll({ target: ref, offset: ["end end", "end start"] });
+  const leaveScale = useTransform(leave, [0.1, 1], [1, reduce ? 1 : 0.9]);
+  const leaveOpacity = useTransform(leave, [0.3, 0.85], [1, reduce ? 1 : 0]);
 
   return (
     <section
       id="about"
       ref={ref}
-      className="relative z-10 overflow-hidden rounded-t-[2rem] border-t border-white/10 bg-offwhite shadow-[0_-40px_80px_rgba(0,0,0,0.7)] sm:rounded-t-[3rem]"
+      className="relative z-10 overflow-hidden rounded-t-[2rem] border-t border-white/10 bg-offwhite sm:shadow-[0_-40px_80px_rgba(0,0,0,0.7)] sm:rounded-t-[3rem]"
     >
+      <motion.div style={{ scale: leaveScale, opacity: leaveOpacity }} className="origin-bottom">
       {/* Giant word: letters rise from below, then it drifts up with the scroll */}
       <motion.h2
         aria-label="About"
@@ -129,27 +134,27 @@ export default function About() {
         {/* Headline + story */}
         <div className="lg:col-span-6">
           <h3 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-4xl lg:text-[2.75rem]">
-            <SplitWords text="I'm Jayaprakash." delay={0.1} step={0.06} />{" "}
-            <SplitWords text="Transforming Technology." delay={0.25} step={0.06} wordClass="text-slate-500" />{" "}
-            <SplitWords text="Leading Innovation." delay={0.4} step={0.06} wordClass="text-teal" />
+            <SplitWords text="Transforming Technology." delay={0.1} step={0.06} />{" "}
+            <SplitWords text="Leading Innovation." delay={0.25} step={0.06} wordClass="text-teal" />
           </h3>
 
           <div className="mt-10 space-y-5 text-base leading-relaxed text-slate-500 sm:text-[1.05rem]">
             <motion.p variants={fadeUp} custom={5} className="text-lg leading-relaxed text-ink">
-              I am a <strong className="font-semibold text-teal">Technology &amp; Engineering Leader with 20+ years of experience</strong> driving
-              enterprise technology strategy and digital transformation across banking, financial services, and telecommunications.
+              As a <strong className="font-semibold text-teal">Technology &amp; Engineering Leader</strong>, I bring{" "}
+              <strong className="font-semibold text-teal">20+ years of experience</strong> driving digital transformation across banking, financial
+              services, and telecommunications.
             </motion.p>
             <motion.p variants={fadeUp} custom={6}>
-              I specialize in enterprise architecture, cloud-native engineering, microservices, legacy modernization, and DevSecOps, building
-              scalable solutions that deliver business value.
+              I specialize in enterprise architecture, cloud-native engineering, microservices, legacy modernization, and DevSecOps, delivering
+              scalable solutions aligned with business objectives.
             </motion.p>
             <motion.p variants={fadeUp} custom={7}>
-              My initiatives have achieved{" "}
+              My initiatives have delivered{" "}
               <strong className="font-semibold text-ink">30% lower infrastructure costs, 40% faster deployments, and 25–35% fewer production incidents.</strong>
             </motion.p>
             <motion.p variants={fadeUp} custom={8} className="border-l-2 border-teal pl-4">
-              Passionate about <strong className="font-semibold text-teal">Generative AI, Agentic AI, and intelligent automation</strong>, I believe in
-              combining strong engineering, innovation, and leadership to shape the future of enterprise technology.
+              I focus on leveraging <strong className="font-semibold text-teal">Generative AI, Agentic AI, and intelligent automation</strong> to
+              accelerate innovation, strengthen operational efficiency, and advance enterprise technology.
             </motion.p>
           </div>
         </div>
@@ -197,6 +202,7 @@ export default function About() {
           </motion.div>
         ))}
       </motion.dl>
+      </motion.div>
     </section>
   );
 }

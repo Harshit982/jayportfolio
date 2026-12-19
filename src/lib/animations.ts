@@ -42,7 +42,8 @@ export function useSmoothScroll() {
       lerp: 0.085,
       wheelMultiplier: 0.9,
       autoRaf: true,
-      anchors: { offset: -80 }, // land below the fixed navbar
+      // No `anchors` here: in-page links go through scrollToSection(). With both, "Home" ended up in About,
+      // because #home is a pinned (sticky) section and its measured position moves with the scroll.
     });
     lenisInstance = lenis;
     return () => {

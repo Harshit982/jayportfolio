@@ -120,6 +120,7 @@ a { color: inherit; text-decoration: none; }
 }
 .role b { font-weight: 700; }
 .role i { font-weight: 300; color: #b9bcc6; }
+.role .bar { font-style: normal; font-weight: 300; color: #b9bcc6; }
 .actions { display: flex; align-items: center; gap: 10px; }
 .round, .pill {
   display: inline-flex;
@@ -205,6 +206,29 @@ a { color: inherit; text-decoration: none; }
   .links { display: none; }
   .stage { bottom: 18vh; bottom: 18svh; }
 }
-@media (max-width: 520px) {
-  .meta { flex-direction: column; align-items: flex-start; padding-right: 0; gap: 12px; }
+/* ---------- Phones: left-aligned text at the bottom, portrait fully above it ---------- */
+@media (max-width: 599px) {
+  .stage { left: 5.7%; width: 88.6%; transform: none; bottom: calc(8vw + 34px + 2vh); bottom: calc(8vw + 34px + 2svh); }
+  #word { text-align: left; line-height: 1.05; transform-origin: 0 50%; }
+  #word.grad { background: none; color: #fff; }
+  #word .ln { display: block; }
+  #word .last {
+    font-size: 0.78em;
+    margin-right: -0.2em;      /* room so the last letter is not clipped */
+    background: linear-gradient(180deg, #ffffff 18%, #d5d8df 50%, #9a9eaa 88%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .meta { margin-top: 8vw; padding: 0; }
+  .role { font-size: clamp(14px, 4.5vw, 26px); }
+  .round { width: max(34px, 7.7vw); height: max(34px, 7.7vw); border-color: rgba(190, 225, 235, 0.42); color: #fff; }
+
+  .g1 { width: 95vw; height: 95vw; left: -45vw; top: -35vw; }
+  .g2 { width: 95vw; height: 95vw; right: -50vw; bottom: -30vw; }
+  .d1 { left: 2%; top: 7%; width: 40vw; height: 42vw; }
+  .d2, .r2, .s3 { display: none; }
+  .r1 { width: 124vw; height: 124vw; left: 63%; top: 44%; margin: -62vw 0 0 -62vw; }
+  .s1 { left: 13%; top: 49%; }
+  .s2 { right: 15%; top: 16.5%; width: 10px; height: 10px; }
 }
