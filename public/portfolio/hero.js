@@ -41,6 +41,7 @@
   }
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]skip/.test(location.search);
 
+  const NAME_HOLD_MS = 1000;                        // how long the formed name stays (ms)
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let phase = 'intro';            // intro -> moving -> done
   let textStartAt = 0;            // the background plays its entrance first; the text intro waits until this time
@@ -249,6 +250,7 @@
       { duration: 150, easing: 'ease-in', fill: 'forwards' }).finished;
     setWord(INTRO);
     word.classList.add('grad');
+    await sleep(NAME_HOLD_MS);                       // let the finished name stay on screen before it changes
     await scramble(Array.from(INTRO), Array.from(FINAL));
 
     // 6. Hold, then glide down to the final spot
