@@ -33,34 +33,17 @@ function Counter({ c }: { c: CountUp }) {
   const ref = useRef<HTMLElement>(null);
   useCountUp(ref, c);
   return (
-    <dt ref={ref} className="text-3xl font-bold tabular-nums">
+    <dt ref={ref} className="whitespace-nowrap text-[clamp(1.75rem,8vw,2.5rem)] sm:text-[clamp(1.25rem,3.4vw,2.5rem)] font-bold leading-tight tabular-nums text-teal">
       {formatCount(0, c)}
     </dt>
   );
 }
 
-const icon = "h-6 w-6 text-teal-deep";
 const stats = [
-  {
-    count: { to: 250, suffix: "+" },
-    v: "Successful Projects",
-    i: <svg viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>,
-  },
-  {
-    count: { to: 25, suffix: "+" },
-    v: "Industry Covered",
-    i: <svg viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>,
-  },
-  {
-    count: { to: 150, suffix: "+" },
-    v: "Happy Customers",
-    i: <svg viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5v.5M15 9.5v.5" /></svg>,
-  },
-  {
-    count: { to: 16, suffix: "+" },
-    v: "Years of Experience",
-    i: <svg viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8" /></svg>,
-  },
+  { count: { to: 30, suffix: "%" }, v: "Cost Reduction" },
+  { count: { to: 40, suffix: "%" }, v: "Faster Deployments" },
+  { count: { prefix: "25–", to: 35, suffix: "%" }, v: "Fewer Incidents" },
+  { count: { to: 18, suffix: "+" }, v: "Years Experience" },
 ];
 
 const WORD = "ABOUT";
@@ -184,21 +167,23 @@ export default function About() {
         </motion.div>
       </motion.div>
 
-      {/* Stats bar */}
+      {/* Stats: four cards in one row */}
       <motion.dl
         variants={stagger}
         initial="hidden"
         whileInView="show"
         viewport={viewport}
-        className="relative z-10 mx-4 mt-2 grid max-w-6xl grid-cols-2 gap-x-3 gap-y-7 rounded-[2rem] border border-teal-mist bg-surface px-3 py-7 max-lg:mb-10 sm:mx-6 sm:gap-y-6 sm:px-10 sm:py-6 md:-mt-10 lg:mx-auto lg:grid-cols-4 lg:rounded-full"
+        className="relative z-10 mx-auto mb-10 grid max-w-6xl grid-cols-2 gap-3 px-4 sm:grid-cols-4 sm:gap-4 sm:px-6 lg:mb-16"
       >
         {stats.map((s, i) => (
-          <motion.div key={s.v} variants={fadeUp} custom={i} className={`flex flex-col items-center gap-3 text-center sm:flex-row sm:gap-4 sm:text-left lg:px-6 ${i > 0 ? "lg:border-l lg:border-slate-400" : ""}`}>
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-teal-mist bg-offwhite">{s.i}</span>
-            <div>
-              <Counter c={s.count} />
-              <dd className="text-sm text-slate-500">{s.v}</dd>
-            </div>
+          <motion.div
+            key={s.v}
+            variants={fadeUp}
+            custom={i}
+            className="flex flex-col items-center justify-start rounded-2xl border border-teal-mist bg-surface px-2 py-6 text-center sm:rounded-2xl sm:py-7"
+          >
+            <Counter c={s.count} />
+            <dd className="mt-1 text-[clamp(0.75rem,3.4vw,0.95rem)] font-medium leading-tight text-slate-500">{s.v}</dd>
           </motion.div>
         ))}
       </motion.dl>
