@@ -43,7 +43,7 @@ const stats = [
   { count: { to: 30, suffix: "%" }, v: "Cost Reduction" },
   { count: { to: 40, suffix: "%" }, v: "Faster Deployments" },
   { count: { prefix: "25–", to: 35, suffix: "%" }, v: "Fewer Incidents" },
-  { count: { to: 18, suffix: "+" }, v: "Years Experience" },
+  { count: { to: 20, suffix: "+" }, v: "Years Experience" },
 ];
 
 const WORD = "ABOUT";
